@@ -350,6 +350,7 @@ void plat_init(int want_cols, int want_rows)
 #else
     if (tcgetattr(STDIN_FILENO, &oldTerm) == 0) {
         struct termios t = oldTerm;
+        t.c_iflag &= ~(IXON | IXOFF);
         t.c_lflag &= ~(ICANON | ECHO);
         t.c_cc[VMIN] = 0;
         t.c_cc[VTIME] = 0;
@@ -445,6 +446,12 @@ static int plat_key_kb(void)
             {
                 unsigned char ch = (unsigned char)ke->uChar.AsciiChar;
                 if (ch == 3) { interrupted = 1; continue; }
+                if (ch == 19 || ((ke->dwControlKeyState &
+                    (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED)) && vk == 'S')) {
+                    kb_held = 0;
+                    kb_cur = 0;
+                    return K_CTRL_S;
+                }
                 if (ch == '\r' || ch == '\n') return K_ENTER;
                 if (ch == 127 || ch == 8) return K_BACK;
                 if (ch != 0) return ch;
@@ -503,6 +510,14 @@ static int plat_key_kb(void)
                         interrupted = 1;
                         continue;
                     }
+                    if (ev != 3 && (mods & 4) && (key_cp == 's' || key_cp == 'S')) {
+                        if (ev == 1) {
+                            kb_held = 0;
+                            kb_cur = 0;
+                            return K_CTRL_S;
+                        }
+                        continue;
+                    }
                     bit = (mods & (2 | 4 | 8)) ? 0 : kb_dir_bit(key_cp);
                     if (ev == 3) {
                         if (bit) kb_on_release(bit, plat_now());
@@ -532,6 +547,11 @@ static int plat_key_kb(void)
         }
         if (c == '\r' || c == '\n') return K_ENTER;
         if (c == 127 || c == 8) return K_BACK;
+        if (c == 19) {
+            kb_held = 0;
+            kb_cur = 0;
+            return K_CTRL_S;
+        }
         return c;
     }
 #endif

@@ -219,18 +219,18 @@ static void draw_status(Screen *s, const Game *g, const char *title, int rows)
             else
                 snprintf(help, sizeof help, "D-pad  A brk  ST pause  X hint  B menu");
         } else {
-            if (s->w >= 102)
+            if (s->w >= 112)
                 snprintf(help, sizeof help,
-                         "WASD/Arrows move  SPACE break  Z undo  P pause  H hints  M sfx %s  C col  ESC menu",
+                         "WASD/Arrows move  SPACE break  CTRL+S save  P pause  H hints  M sfx %s  C col  ESC menu",
                          sfx_enabled() ? "ON" : "OFF");
-            else if (s->w >= 80)
+            else if (s->w >= 88)
                 snprintf(help, sizeof help,
-                         "WASD/Arrows move  SPACE brk  P pause  H hints  M sfx %s  ESC menu",
+                         "WASD/Arrows move  SPACE brk  CTRL+S save  P pause  H hints  M sfx %s  ESC",
                          sfx_enabled() ? "ON" : "OFF");
-            else if (s->w >= 52)
-                snprintf(help, sizeof help, "WASD/Arrows  SPACE brk  P pause  H hint  M sfx");
+            else if (s->w >= 58)
+                snprintf(help, sizeof help, "WASD/Arrows  SPACE brk  CTRL+S save  P pause  H hint");
             else
-                snprintf(help, sizeof help, "WASD  SPACE brk  P pause  H hint  ESC");
+                snprintf(help, sizeof help, "WASD  SPACE brk  ^S save  P pause  H hint");
         }
         scr_center(s, rows - 1, LV_WALL, help);
     }

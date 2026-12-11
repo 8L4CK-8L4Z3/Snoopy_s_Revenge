@@ -156,9 +156,9 @@ static void show_rules(void)
                 scr_text(scr(), 10, 2, BRIGHT, "D-pad/Stick walk  A break/ok   B back/menu");
                 scr_text(scr(), 11, 2, BRIGHT, "X/BACK hints      Y sound      START pause");
             } else {
-                scr_text(scr(), 10, 2, BRIGHT, "WASD/Arrows walk  SPACE break  Z undo");
+                scr_text(scr(), 10, 2, BRIGHT, "WASD/Arrows walk  SPACE break");
                 scr_text(scr(), 11, 2, BRIGHT, "H hints (N pg)    M sound      C colour");
-                scr_text(scr(), 12, 2, BRIGHT, "P pause/save      ESC menu");
+                scr_text(scr(), 12, 2, BRIGHT, "CTRL+S save       P pause      ESC menu");
             }
         } else {
             const Leg *l = page == 1 ? p2 : page == 2 ? p3 : p4;
@@ -312,9 +312,9 @@ static void show_settings(void)
             else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % 6; sfx_play(SFX_TICK); }
             else if (k == K_LEFT || k == 'a' || k == 'A' ||
                      k == K_RIGHT || k == 'd' || k == 'D' || k == K_ENTER || k == ' ') {
-                int dir = (k == K_LEFT || k == 'a' || k == 'A') ? 4 : 1;
+                int dir = (k == K_LEFT || k == 'a' || k == 'A') ? 5 : 1;
                 if (sel == 0) {
-                    crt_set_theme((crt_get_theme() + dir) % 5);
+                    crt_set_theme((crt_get_theme() + dir) % 6);
                     settings.theme = crt_get_theme();
                 } else if (sel == 1) {
                     settings.windowed = !settings.windowed;

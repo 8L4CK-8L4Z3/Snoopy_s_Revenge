@@ -1,0 +1,1179 @@
+\documentclass[12pt,a4paper]{report}
+
+% ===================== PACKAGES =====================
+\usepackage[french]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[margin=2.2cm,headheight=20pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{hyperref}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{array}
+\usepackage{amsmath,amssymb}
+\usepackage{listings}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepackage{lmodern}
+
+\pgfplotsset{compat=1.18}
+\usetikzlibrary{babel,positioning,arrows.meta,shapes.geometric,fit}
+\lstset{inputencoding=utf8,extendedchars=true}
+\graphicspath{{./}{images/}}
+
+% ===================== PALETTE DU JEU (crt.c) =====================
+% Couleurs issues des rampes xterm-256 de src/ui/crt.c, adaptees a l'impression
+% (le corps du texte reste strictement noir pour une lisibilite optimale).
+\definecolor{ensetblue}{RGB}{0,95,45}        % CL_TEXT / CL_FRAME : vert phosphore profond
+\definecolor{ensetaccent}{RGB}{0,128,128}    % CL_ARROW / CL_DOOR : cyan-sarcelle CRT
+\definecolor{gamegold}{RGB}{175,125,0}       % CL_BIRD            : or Woodstock
+\definecolor{gametrap}{RGB}{185,35,35}       % CL_TRAP            : rouge piege
+\definecolor{ensetlight}{RGB}{241,248,244}   % fond leger teinte phosphore
+\definecolor{ensetborder}{RGB}{170,210,188}  % bordure douce phosphore
+\definecolor{codegreen}{RGB}{30,110,60}       % commentaires sobres
+\definecolor{codegray}{RGB}{110,110,110}     % gris neutre
+\definecolor{codebg}{RGB}{248,248,248}       % fond neutre des blocs de code
+\definecolor{okgreen}{RGB}{0,125,55}         % badge "Realise" (CL_TEXT)
+
+% Couleurs theme clair pour les encarts ASCII du jeu (RAMP_LIGHT dans crt.c)
+\definecolor{crtbg}{RGB}{246,252,248}        % fond clair lumineux phosphore
+\definecolor{crtframe}{RGB}{0,148,68}        % CL_FRAME vert phosphore vif
+\definecolor{crthero}{RGB}{22,28,26}         % CL_HERO  Snoopy charbon net
+\definecolor{crtbird}{RGB}{205,138,0}        % CL_BIRD  or Woodstock vif
+\definecolor{crtball}{RGB}{215,25,135}       % CL_BALL  magenta electrique
+\definecolor{crtbreak}{RGB}{230,95,10}       % CL_BREAK orange mandarine
+\definecolor{crtcrate}{RGB}{175,105,30}      % CL_CRATE cuivre chaud
+\definecolor{crtarrow}{RGB}{0,155,165}       % CL_ARROW cyan-sarcelle vif
+\definecolor{crttrap}{RGB}{220,30,30}        % CL_TRAP  rouge ecarlate
+\definecolor{crtwall}{RGB}{60,100,130}       % CL_WALL  acier cobalt
+\definecolor{crtblink}{RGB}{140,50,210}      % CL_BLINK violet vif
+
+\newcommand{\bsl}{\textbackslash}
+\newcommand{\crt}{\textasciicircum}
+\newcommand{\til}{\textasciitilde}
+\newcommand{\bqt}{\textasciigrave}
+
+% ===================== TYPOGRAPHIE & TITRES =====================
+\renewcommand{\baselinestretch}{1.08}
+\setlength{\parskip}{3pt}
+\setlength{\parindent}{0pt}
+
+\titleformat{\chapter}[hang]
+  {\normalfont\Huge\bfseries\color{ensetblue}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}
+  {\thechapter.}
+  {0.6em}
+  {}
+  [\vspace{6pt}\color{black!25}\titlerule]
+
+\titleformat{name=\chapter,numberless}[hang]
+  {\normalfont\Huge\bfseries\color{ensetblue}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}
+  {}
+  {0pt}
+  {}
+  [\vspace{6pt}\color{black!25}\titlerule]
+
+\titlespacing*{\chapter}{0pt}{-10pt}{18pt}
+\titleformat{\section}{\normalfont\Large\bfseries\color{ensetblue}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}{\thesection}{0.8em}{}
+\titleformat{\subsection}{\normalfont\large\bfseries\color{black!85}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}{\thesubsection}{0.7em}{}
+\titleformat{\subsubsection}{\normalfont\normalsize\bfseries\color{black!80}\raggedright\hyphenpenalty=10000\exhyphenpenalty=10000}{\thesubsubsection}{0.6em}{}
+
+\renewcommand{\contentsname}{Sommaire}
+\renewcommand{\listfigurename}{Table des figures}
+\renewcommand{\listtablename}{Liste des tableaux}
+
+\captionsetup{
+    font=small,
+    labelfont=bf,
+    textfont=normalfont,
+    skip=6pt
+}
+
+% ===================== EN-TETE / PIED DE PAGE =====================
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\headrule}{\hbox to\headwidth{\color{black!25}\leaders\hrule height \headrulewidth\hfill}}
+\fancyhead[L]{\small\color{black!75}\textit{La revanche de Snoopy -- Compte rendu de projet C}}
+\fancyhead[R]{\small\color{black!75}ENSET Mohammedia}
+\fancyfoot[C]{\small\thepage}
+
+\fancypagestyle{plain}{%
+  \fancyhf{}
+  \renewcommand{\headrulewidth}{0pt}
+  \fancyfoot[C]{\small\thepage}
+}
+
+% ===================== HYPERLIENS =====================
+\hypersetup{
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=ensetblue,
+    citecolor=ensetblue,
+    pdftitle={La revanche de Snoopy -- Compte rendu de projet en langage C},
+    pdfauthor={Ilyasse Bourzigui, Yassir Belhou, Mohamed El Maimouni, Mohamed El Qadi}
+}
+
+% ===================== LISTINGS =====================
+\lstdefinestyle{cstyle}{
+    language=C,
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    keywordstyle=\color{ensetblue}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+    stringstyle=\color{red!60!black},
+    numbers=left, numberstyle=\tiny\color{codegray}, stepnumber=1, numbersep=8pt,
+    breaklines=true, frame=single, rulecolor=\color{black!20},
+    xleftmargin=10pt,
+    keepspaces=true, showstringspaces=false, tabsize=4, captionpos=b,
+    literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1 {ù}{{\`u}}1
+}
+\lstdefinestyle{pseudo}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\small,
+    morekeywords={Procédure,Fonction,Début,Fin,Pour,de,à,Tant,que,Faire,Si,Alors,Sinon,FinSi,FinPour,FinTantQue,Retourner,Répéter,Jusqu,et,ou,non},
+    keywordstyle=\color{ensetblue}\bfseries,
+    commentstyle=\color{codegreen}\itshape,
+    comment=[l]{//},
+    breaklines=true, frame=single, rulecolor=\color{black!20},
+    xleftmargin=10pt,
+    keepspaces=true, showstringspaces=false, columns=fullflexible, captionpos=b,
+    literate={é}{{\'e}}1 {è}{{\`e}}1 {à}{{\`a}}1 {ê}{{\^e}}1 {ç}{{\c c}}1 {ô}{{\^o}}1 {î}{{\^i}}1 {É}{{\'E}}1 {ù}{{\`u}}1
+}
+\lstdefinestyle{plain}{
+    backgroundcolor=\color{codebg},
+    basicstyle=\ttfamily\footnotesize,
+    frame=single, rulecolor=\color{black!20},
+    breaklines=true, showstringspaces=false, columns=fullflexible, captionpos=b
+}
+
+\newcommand{\badgeok}{Réalisé}
+\newsavebox{\snoopybanner}
+\newsavebox{\snoopyfull}
+\newsavebox{\birdfull}
+\newsavebox{\snoopyhouse}
+
+% =====================================================
+% ======================= DOCUMENT ====================
+% =====================================================
+\begin{document}
+\sloppy
+
+\begin{lrbox}{\snoopyfull}%
+    \begin{minipage}{1.5cm}%
+\begin{lstlisting}[columns=fixed,keepspaces=true,basicstyle=\ttfamily\scriptsize\color{crthero},frame=none,backgroundcolor={},numbers=none,aboveskip=0pt,belowskip=0pt,xleftmargin=0pt,framexleftmargin=0pt,basewidth=0.52em,literate={}]
+  ,--.  
+ ( o  >)
+  )__(~ 
+ d/  \b 
+\end{lstlisting}%
+    \end{minipage}%
+\end{lrbox}
+\begin{lrbox}{\birdfull}%
+    \begin{minipage}{1.5cm}%
+\begin{lstlisting}[columns=fixed,keepspaces=true,basicstyle=\ttfamily\scriptsize\color{crtbird},frame=none,backgroundcolor={},numbers=none,aboveskip=0pt,belowskip=0pt,xleftmargin=0pt,framexleftmargin=0pt,basewidth=0.52em,literate={}]
+\\    //
+ \(o>)/ 
+  /||\  
+  d  b  
+\end{lstlisting}%
+    \end{minipage}%
+\end{lrbox}
+\begin{lrbox}{\snoopybanner}%
+    \begin{minipage}{6.6cm}%
+\begin{lstlisting}[columns=fixed,keepspaces=true,basicstyle=\ttfamily\scriptsize\color{crtbird},frame=none,backgroundcolor={},numbers=none,aboveskip=0pt,belowskip=0pt,xleftmargin=0pt,framexleftmargin=0pt,basewidth=0.52em,literate={}]
+ ___   _  _    ___    ___    ___   __   __
+/ __| | \| |  / _ \  / _ \  | _ \  \ \ / /
+\__ \ | .` | | (_) || (_) | |  _/   \ V / 
+|___/ |_|\_|  \___/  \___/  |_|      |_|  
+\end{lstlisting}%
+    \end{minipage}%
+\end{lrbox}
+
+% =====================================================
+% ======================= PAGE DE GARDE ===============
+% =====================================================
+\pagenumbering{Alph}
+\begin{titlepage}
+    \centering
+    \vspace*{-1.35cm}
+
+    {\color{black!35}\rule{\linewidth}{0.6pt}}
+    \vspace{0.35cm}
+
+    \IfFileExists{enset-seeklogo.png}{%
+        \includegraphics[width=8.6cm]{enset-seeklogo.png}%
+    }{%
+        {\bfseries\large\color{ensetblue}
+        ÉCOLE NORMALE SUPÉRIEURE DE L'ENSEIGNEMENT TECHNIQUE DE MOHAMMEDIA\\
+        \normalsize UNIVERSITÉ HASSAN II DE CASABLANCA\par}%
+    }
+
+    \vspace{0.55cm}
+
+    {\large Département Mathématique \& Informatique\par}
+    \vspace{0.08cm}
+    {\large Filières d'ingénieur : II-BDCC \& II-CCN\par}
+
+    \vspace{0.55cm}
+
+    \begin{tikzpicture}
+        \node[
+            fill=crtbg, draw=crtframe, line width=0.6pt, rounded corners=3pt,
+            inner xsep=12pt, inner ysep=8pt
+        ] (crt) {%
+            \begin{tabular}{@{}c@{}}
+                \begin{tabular}{@{}c@{\hspace{11pt}}c@{\hspace{11pt}}c@{}}
+                    \usebox{\snoopyfull} &
+                    \usebox{\snoopybanner} &
+                    \usebox{\birdfull}
+                \end{tabular}\\[4pt]
+                \textcolor{crtframe}{\ttfamily\scriptsize \til{} rescue the four birds \til{}}
+            \end{tabular}%
+        };
+    \end{tikzpicture}
+
+    \vspace{0.6cm}
+    {\color{ensetblue}\rule{0.85\linewidth}{0.6pt}}
+    \vspace{0.42cm}
+
+    {\small\textsc{\color{black!70}Compte Rendu de Projet -- Langage C}\par}
+    \vspace{0.25cm}
+    {\fontsize{24}{28}\selectfont\bfseries\color{ensetblue}La revanche de Snoopy\par}
+    \vspace{0.3cm}
+    {\large\itshape Conception et développement d'un jeu de réflexion en mode console,\\
+    architecture modulaire, validation formelle par solveur A* et tests unitaires\par}
+
+    \vspace{0.42cm}
+    {\color{ensetblue}\rule{0.85\linewidth}{0.6pt}}
+
+    \vspace{0.85cm}
+
+    \begin{minipage}[t]{0.58\textwidth}
+        \begin{flushleft}
+            {\small\textit{\color{black!75}Réalisé par :}}\\[4pt]
+            Ilyasse Bourzigui {\small\color{black!60}(II-BDCC)}\\
+            Yassir Belhou {\small\color{black!60}(II-CCN)}\\
+            Mohamed El Maimouni {\small\color{black!60}(II-BDCC)}\\
+            Mohamed El Qadi {\small\color{black!60}(II-BDCC)}
+        \end{flushleft}
+    \end{minipage}
+    \hfill
+    \begin{minipage}[t]{0.38\textwidth}
+        \begin{flushright}
+            {\small\textit{\color{black!75}Encadré par :}}\\[4pt]
+            Pr. QBADOU Mohammed
+        \end{flushright}
+    \end{minipage}
+
+    \vfill
+
+    {\normalsize Module : Projet Langage C -- Techniques de Programmation\par}
+    \vspace{0.2cm}
+    {\normalsize\itshape Année universitaire 2026 -- 2027\par}
+    \vspace{0.3cm}
+    {\color{black!35}\rule{\linewidth}{0.6pt}}
+\end{titlepage}
+
+% =====================================================
+% ================ RESUME & ABSTRACT ==================
+% =====================================================
+\pagenumbering{roman}
+\chapter*{Résumé}
+\addcontentsline{toc}{chapter}{Résumé / Abstract}
+
+Ce rapport présente la conception, l'implémentation et la validation du projet «~La revanche de Snoopy~», un jeu de réflexion en mode console entièrement développé en langage C (norme C99) sans dépendance graphique externe. Inspiré de \textit{Snoopy's Magic Show}, le jeu met en œuvre l'intégralité des mécaniques du cahier des charges : matrice $10\times 20$ chargée depuis des fichiers texte, déplacements non bloquants en quatre directions, balle diagonale rebondissante, six types de blocs de base, chronomètre de 120~secondes, gestion des vies, score cumulé, mots de passe, pause et sauvegarde.
+
+Le projet s'appuie sur une architecture modulaire en trois couches (\texttt{core}, \texttt{plat}, \texttt{ui}) isolant totalement les règles métier des entrées/sorties. Cette conception a permis de prouver la résolubilité des 26~niveaux par un solveur A*, d'exécuter 1\,111 vérifications unitaires sans échec, et d'intégrer proprement plusieurs extensions (éditeur et partage de niveaux, mode Infini, course multijoueur LAN 2--4~joueurs, support manette adaptatif et rendu CRT).
+
+\vspace{4pt}
+\noindent\textbf{Mots-clés :} Langage C99, architecture modulaire, jeu de réflexion console, moteur temps réel, solveur A*, tests unitaires, portabilité POSIX/Win32.
+
+\vspace{14pt}
+{\color{black!25}\rule{\linewidth}{0.5pt}}
+\vspace{10pt}
+
+{\Large\bfseries\color{ensetblue}Abstract\par}
+\vspace{6pt}
+
+This report details the design, implementation, and verification of \textit{Snoopy's Revenge}, a terminal-based puzzle game written in portable ISO C99 with no external graphics libraries. Building on all core requirements (text-driven $10\times 20$ boards, non-blocking cardinal movement, diagonal bouncing balls, six fundamental block types, 120-second countdown, lives, cumulative scoring, passwords, pause, and text saves), the software enforces a strict three-layer architecture (\texttt{core}, \texttt{plat}, \texttt{ui}) that decouples pure game logic from rendering and OS drivers. All 26 levels are proven solvable by an integrated A* solver, validated by 1,111 automated checks with zero failures, and complemented by an interactive level editor, Endless Mode, 2--4 player TCP LAN racing, and adaptive keyboard/controller input.
+
+\vspace{4pt}
+\noindent\textbf{Keywords:} C99, modular architecture, terminal puzzle game, real-time game loop, A* solver, unit testing, cross-platform input.
+
+\clearpage
+\tableofcontents
+\clearpage
+\listoffigures
+\listoftables
+\clearpage
+\pagenumbering{arabic}
+
+% =====================================================
+% ================ INTRODUCTION GENERALE ==============
+% =====================================================
+\chapter*{Introduction générale}
+\addcontentsline{toc}{chapter}{Introduction générale}
+
+\section*{Contexte}
+\textit{Snoopy's Magic Show} est un jeu de réflexion (\textit{puzzle game}) emblématique paru sur Game~Boy en 1990 : le joueur dirige Snoopy sur un plateau fermé afin de secourir quatre oiseaux placés aux coins du niveau en temps limité, tout en évitant une balle rebondissante et en manipulant différents types de blocs. Le présent projet, intitulé «~La revanche de Snoopy~», consiste à concevoir et réaliser une réinterprétation complète de ce jeu en langage C (norme C99) et en mode console, en couvrant l'intégralité du cahier des charges : menu interactif, niveaux stockés dans des fichiers texte, moteur temps réel (déplacements, balle diagonale, blocs spéciaux, chronomètre, vies), calcul de score cumulé, mots de passe, sauvegarde/chargement et pause.
+
+\section*{Objectifs}
+Les objectifs poursuivis dans ce travail sont les suivants :
+\begin{itemize}\setlength{\itemsep}{1pt}\setlength{\parskip}{0pt}
+    \item analyser méthodiquement le cahier des charges pour identifier les structures de données, les règles du moteur et les interfaces nécessaires ;
+    \item bâtir une architecture strictement modulaire en trois couches (\texttt{core}, \texttt{plat}, \texttt{ui}) qui isole les règles métier de l'affichage console et des pilotes système ;
+    \item implémenter avec rigueur toutes les mécaniques de base demandées : plateau $10\times 20$, codes \texttt{0}--\texttt{9}, déplacements sans \texttt{ENTER}, balle diagonale, six types de blocs, chronomètre de 120~s, 3~vies, scores, mots de passe, pause et sauvegarde ;
+    \item concevoir des niveaux de difficulté progressive et prouver formellement leur faisabilité grâce à un solveur automatique A*, complété par une suite de tests unitaires automatisés.
+\end{itemize}
+
+\paragraph{Problématique.}
+\textit{«~Comment concevoir un moteur de jeu console en langage C, modulaire, portable et rigoureusement testable, qui implémente fidèlement l'ensemble des mécaniques de base du cahier des charges tout en permettant d'ajouter de nouveaux niveaux et des extensions sans fragiliser le cœur du programme ?~»}
+
+\section*{Organisation du rapport}
+Le chapitre~1 présente l'analyse du cahier des charges, la modélisation du plateau et l'ensemble des mécaniques de base du jeu. Le chapitre~2 détaille l'architecture en trois couches, les structures de données, les spécifications IN/OUT, les algorithmes du moteur temps réel, la persistance et la gestion non bloquante des entrées. Le chapitre~3 expose la progression des niveaux (en privilégiant les niveaux de base) puis résume brièvement les fonctionnalités complémentaires réalisées au-delà du cahier des charges. Enfin, le chapitre~4 rassemble la validation (tests unitaires et solveur A*), la matrice de conformité et la portabilité.
+
+% =====================================================
+% ================ CHAPITRE 1 =========================
+% =====================================================
+\chapter{Analyse du cahier des charges et mécaniques de base}
+
+\section{Exigences fonctionnelles et techniques}
+
+L'analyse du cahier des charges permet de dégager un noyau d'exigences précises portant sur la jouabilité, la persistance et la qualité logicielle :
+
+\begin{itemize}
+    \item \textbf{Menu principal} : accès aux règles du jeu, au lancement d'une nouvelle partie (niveau~1), au chargement d'une sauvegarde, au lancement direct d'un niveau via son mot de passe, au tableau des scores et à la sortie du programme.
+    \item \textbf{Représentation des niveaux} : matrice de $10\text{ lignes}\times 20\text{ colonnes}$ lue depuis un fichier texte externe où chaque case est codée par un chiffre de \texttt{0} à \texttt{9}.
+    \item \textbf{Règles de partie} : 3~vies au départ, 4~oiseaux à secourir par niveau en moins de 120~secondes. Le dépassement du temps, le contact avec la balle ou un bloc piégé retire une vie et relance le niveau ; la perte de la dernière vie déclenche l'écran \textit{Game Over}.
+    \item \textbf{Déplacement de Snoopy} : case par case dans les 4~directions cardinales (sans diagonale), sans validation par \texttt{ENTER}, avec interdiction de sortir de la matrice.
+    \item \textbf{Balle rebondissante} : trajectoire exclusivement diagonale à vitesse constante, rebonds uniquement sur les bordures du plateau, traversée libre de tous les obstacles.
+    \item \textbf{Blocs de base} : bloc cassable, bloc poussable (une case, une seule fois par direction), bloc flèche (glissement automatique), bloc piégé (mortel), bloc invincible (mur), bloc disparition/apparition.
+    \item \textbf{Score} : $S_{\text{niveau}} = \text{temps restant (s)} \times 100$, cumulé d'un niveau à l'autre et enregistré dans le top~10.
+    \item \textbf{Pause, sauvegarde et mots de passe} : pause figeant la balle, Snoopy et le chronomètre ; sauvegarde de l'état complet (Snoopy, balles, plateau restant, temps, vies, score) ; mot de passe unique par niveau.
+    \item \textbf{Qualité d'ingénierie} : découpage multi-fichiers \texttt{.h}/\texttt{.c}, prototypes documentés avec paramètres \texttt{IN}/\texttt{OUT}, compilation propre en C99 et suivi de versions sous Git.
+\end{itemize}
+
+\section{Modélisation du plateau et codage des éléments}
+
+Un niveau est représenté en mémoire par une matrice rectangulaire de dimensions constantes \texttt{LV\_H = 10} lignes et \texttt{LV\_W = 20} colonnes (\texttt{src/core/level.h}). Le tableau~\ref{tab:base-codes} récapitule les dix codes numériques imposés par le cahier des charges, implémentés dans \texttt{src/core/cells.h} et \texttt{cells.c}.
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}c l p{8.4cm}@{}}
+\toprule
+\textbf{Code} & \textbf{Constante C} & \textbf{Rôle et comportement dans les règles de base} \\
+\midrule
+\texttt{0} & \texttt{C\_EMPTY}  & Case vide librement traversable par Snoopy et les blocs. \\
+\texttt{1} & \texttt{C\_BREAK}  & Bloc cassable : solide au déplacement, détruit par l'action \emph{Casser} lorsque Snoopy lui fait face. \\
+\texttt{2} & \texttt{C\_ARROW}  & Bloc flèche : poussé par Snoopy, il glisse automatiquement dans la direction de poussée jusqu'au premier obstacle. \\
+\texttt{3} & \texttt{C\_TRAP}   & Bloc piégé : Snoopy peut marcher dessus, ce qui lui fait immédiatement perdre une vie. \\
+\texttt{4} & \texttt{C\_HARD}   & Bloc invincible : mur indestructible et immobile formant la structure du labyrinthe. \\
+\texttt{5} & \texttt{C\_BLINK}  & Bloc clignotant : alterne toutes les 2~secondes entre état solide et état disparu (traversable). \\
+\texttt{6} & \texttt{C\_CRATE}  & Bloc poussable (caisse) : avance d'une case si la destination est libre, \emph{une seule fois par direction}. \\
+\texttt{7} & \texttt{C\_SNOOPY} & Position initiale de Snoopy (exactement une par niveau). \\
+\texttt{8} & \texttt{C\_BALL}   & Position initiale d'une balle rebondissante (diagonale, traverse les blocs). \\
+\texttt{9} & \texttt{C\_BIRD}   & Oiseau à secourir (exactement quatre par niveau). \\
+\bottomrule
+\end{tabular}
+\caption{Codage des éléments de base dans les fichiers de niveau (\texttt{src/core/cells.h}).}
+\label{tab:base-codes}
+\end{table}
+
+\section{Mécaniques de base du jeu}
+
+Le cœur ludique repose sur l'interaction synchronisée de six mécaniques fondamentales :
+
+\begin{enumerate}
+    \item \textbf{Déplacement et orientation de Snoopy} : chaque pression sur une direction (\texttt{WASD} ou flèches) met à jour l'orientation \texttt{face} de Snoopy (haut, droite, bas, gauche) et tente un pas vers la case adjacente. Une cadence minimale (\texttt{MOVE\_GAP\_MS = 80~ms}) garantit un déplacement fluide et contrôlable.
+    \item \textbf{Destruction des blocs cassables} : en appuyant sur \texttt{Espace} ou \texttt{B} (sans déplacer Snoopy), le moteur inspecte la case située devant Snoopy (\texttt{game\_front}). Si elle contient un bloc cassable (\texttt{1}), celui-ci est remplacé par une case vide et déclenche une courte animation d'effritement (\texttt{300~ms}).
+    \item \textbf{Manipulation des blocs poussables et flèches} :
+    \begin{itemize}
+        \item Une \emph{caisse} (\texttt{6}) n'est déplacée d'une case que si la case derrière elle est libre et si le bit correspondant à la direction n'est pas déjà positionné dans le masque \texttt{pushed[y][x]} (ce qui garantit strictement la règle « une seule fois par direction »).
+        \item Un \emph{bloc flèche} (\texttt{2}) est retiré de la grille statique et placé dans la table des blocs glissants (\texttt{Slide}) ; il avance alors automatiquement toutes les \texttt{55~ms} jusqu'à rencontrer un mur, un bloc ou le bord du plateau.
+    \end{itemize}
+    \item \textbf{Blocs disparition/apparition} : un compteur global bascule \texttt{blink\_phase} toutes les \texttt{2\,000~ms}. Lorsque \texttt{blink\_phase == 1}, les blocs \texttt{5} deviennent traversables ; lorsqu'il vaut \texttt{0}, ils sont solides.
+    \item \textbf{Physique de la balle} : chaque balle possède une position $(x,y)$ et un vecteur vitesse $(dx,dy)\in\{-1,+1\}^2$. Toutes les \texttt{240~ms}, elle vérifie si le pas suivant sort de $[0,19]\times[0,9]$, inverse la composante concernée pour rebondir sur les bordures, avance sans tenir compte des blocs, puis vérifie la collision avec Snoopy.
+    \item \textbf{Chronomètre, vies, victoire et score} : le joueur dispose de \texttt{120~s} (matérialisées par un cadre de 60~segments autour du plateau, soit 2~s par segment) et de 3~vies. La collecte du 4\textsuperscript{e}~oiseau termine immédiatement le niveau et ajoute $\lfloor \text{temps restant (ms)} / 1000 \rfloor \times 100$ au score cumulé.
+\end{enumerate}
+
+\section{Interface homme-machine et commandes}
+
+Au démarrage, le jeu affiche une courte séquence d'allumage d'un PC rétro (BIOS ENSET puis amorçage Arch~Linux, contournable par \texttt{-\/-skip-intro}) avant de présenter le menu principal sur un moniteur cathodique virtuel. Les sprites ASCII de tous les éléments de base et du décor s'adaptent à la taille du terminal (figure~\ref{fig:sprites}). Le menu est organisé en cinq entrées claires : \texttt{PLAY} (nouvelle partie, charger une partie, mot de passe, importation, multijoueur), \texttt{EDITOR \& SHARE}, \texttt{RECORDS \& RULES} (scores, meilleurs temps, règles, crédits), \texttt{SETTINGS} et \texttt{QUIT}. La navigation fonctionne au choix par flèches, par \texttt{WASD} ou par touches numériques (tableau~\ref{tab:controls}).
+
+\begin{lrbox}{\snoopyhouse}%
+    \begin{minipage}{2.3cm}%
+\begin{lstlisting}[columns=fixed,keepspaces=true,basicstyle=\ttfamily\tiny\color{crtcrate},frame=none,backgroundcolor={},numbers=none,aboveskip=0pt,belowskip=0pt,xleftmargin=0pt,framexleftmargin=0pt,basewidth=0.50em,literate={}]
+      ,--.   
+     ( - >)  
+  ___,\__/,___
+ /____________\
+ |  .------.  |
+ |__|      |__|
+\end{lstlisting}%
+    \end{minipage}%
+\end{lrbox}
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+    \node[
+        fill=crtbg, draw=crtframe, line width=0.6pt, rounded corners=3pt,
+        inner xsep=12pt, inner ysep=9pt
+    ] (gallery) {%
+        \begin{tabular}{@{}c@{\hspace{13pt}}c@{\hspace{13pt}}c@{\hspace{13pt}}c@{\hspace{13pt}}c@{}}
+            \multicolumn{5}{@{}c@{}}{\textcolor{crtframe}{\ttfamily\scriptsize SNOOPY'S REVENGE ~~-{}-~~ RENDU ASCII (thème clair, sprites.c \& render.c)}}\\[6pt]
+            \usebox{\snoopyfull} &
+            \usebox{\birdfull} &
+            \textcolor{crtball}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}~.-{}-.~\\(~\bsl/~)\\~'-{}-'~\end{tabular}} &
+            \textcolor{crtbreak}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}\#=\#=\#=\\=\#=\#=\#\\\#=\#=\#=\end{tabular}} &
+            \textcolor{crtcrate}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}+-{}-{}-{}-+\\|~\bsl/~|\\+-{}-{}-{}-+\end{tabular}} \\[2pt]
+            \textcolor{crthero}{\scriptsize\ttfamily Snoopy (7)} &
+            \textcolor{crtbird}{\scriptsize\ttfamily Oiseau (9)} &
+            \textcolor{crtball}{\scriptsize\ttfamily Balle (8)} &
+            \textcolor{crtbreak}{\scriptsize\ttfamily Cassable (1)} &
+            \textcolor{crtcrate}{\scriptsize\ttfamily Caisse (6)} \\[8pt]
+            \textcolor{crtarrow}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}[~~\bsl~]\\{[-{}-{}-{}>]}\\ {[~~/~]}\end{tabular}} &
+            \textcolor{crttrap}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}/\bsl/\bsl/\bsl\\|/\bsl/\bsl|\\\crt\crt\crt\crt\crt\crt\end{tabular}} &
+            \textcolor{crtwall}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}\#\#\#\#\#\#\\\#====\#\\\#\#\#\#\#\#\end{tabular}} &
+            \textcolor{crtblink}{\ttfamily\footnotesize\begin{tabular}{@{}l@{}}+::::+\\|::::|\\+::::+\end{tabular}} &
+            \usebox{\snoopyhouse} \\[2pt]
+            \textcolor{crtarrow}{\scriptsize\ttfamily Flèche (2)} &
+            \textcolor{crttrap}{\scriptsize\ttfamily Piège (3)} &
+            \textcolor{crtwall}{\scriptsize\ttfamily Mur (4)} &
+            \textcolor{crtblink}{\scriptsize\ttfamily Clignotant (5)} &
+            \textcolor{crtcrate}{\scriptsize\ttfamily Niche (\texttt{render.c})}
+        \end{tabular}%
+    };
+\end{tikzpicture}
+\caption{Aperçu des sprites ASCII de base (Snoopy et oiseau en grand format $8\times 4$) et du décor latéral en thème clair (\texttt{sprites.c}, \texttt{render.c}).}
+\label{fig:sprites}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l p{10.5cm}@{}}
+\toprule
+\textbf{Commande (clavier)} & \textbf{Action correspondante} \\
+\midrule
+\texttt{WASD} ou Flèches & Déplacer Snoopy (sans \texttt{ENTER}) ; naviguer dans tous les menus \\
+\texttt{Espace} ou \texttt{B} & Casser le bloc cassable devant Snoopy (sans interrompre un déplacement maintenu) \\
+\texttt{Ctrl+S} & Sauvegarder rapidement la partie en cours (mode clavier ; demande le nom du fichier) \\
+\texttt{P} & Ouvrir le menu Pause (fige balles, blocs et chronomètre ; accès à la sauvegarde) \\
+\texttt{H} & Afficher ou masquer l'aide contextuelle du niveau \\
+\texttt{M} / \texttt{C} & Activer/couper les effets sonores / changer de thème de couleurs \\
+\texttt{ESC} & Revenir en arrière ou quitter le niveau (avec confirmation) \\
+\bottomrule
+\end{tabular}
+\caption{Commandes clavier principales en jeu et dans les menus.}
+\label{tab:controls}
+\end{table}
+
+% =====================================================
+% ================ CHAPITRE 2 =========================
+% =====================================================
+\chapter{Architecture logicielle, structures et algorithmes}
+
+\section{Architecture modulaire en trois couches}
+
+Le projet comprend 26 fichiers sources \texttt{.c} et 25 en-têtes \texttt{.h} (soit environ 10\,500~lignes et 355~fonctions), compilés en \texttt{C99} avec les drapeaux stricts \texttt{-Wall -Wextra -pedantic -O2} sans aucun avertissement. L'architecture suit une séparation stricte en trois couches (figure~\ref{fig:arch}) :
+
+\begin{enumerate}
+    \item \textbf{Couche métier (\texttt{src/core/})} : règles pures du jeu, chargement/validation de niveaux, solveur, persistance (sauvegardes, scores, paramètres). Elle ne contient \emph{aucun appel d'affichage ni de lecture clavier}, ce qui autorise sa compilation autonome dans les outils de test et le solveur.
+    \item \textbf{Couche plateforme (\texttt{src/plat/})} : isole l'ensemble des appels spécifiques au système d'exploitation (Windows, Linux, macOS) : terminal brut, clavier, horloge monotone, manette, audio et sockets réseau.
+    \item \textbf{Couche présentation (\texttt{src/ui/})} : moteur de rendu ASCII à double tampon différentiel, sprites multi-échelles, menus, éditeur et boucle de session. La couche \texttt{render} lit la structure \texttt{Game} en lecture seule (\texttt{const Game *}).
+\end{enumerate}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    scale=0.90, transform shape,
+    layer/.style={draw=black!40, fill=black!3, rounded corners=3pt, line width=0.7pt, align=center, minimum width=14.6cm, inner sep=8pt},
+    mod/.style={draw=black!35, fill=white, rounded corners=2pt, font=\ttfamily\scriptsize, inner sep=4pt, minimum height=0.58cm},
+    tool/.style={draw=black!40, fill=black!2, rounded corners=2pt, font=\scriptsize, align=center, inner sep=5pt},
+    arr/.style={-{Stealth[length=2.1mm]}, line width=0.7pt, color=black!65}
+]
+    % UI Layer
+    \node[layer, minimum height=1.6cm] (ui) {};
+    \node[anchor=north west, font=\bfseries\small\color{black!80}] at ([xshift=6pt,yshift=-3pt]ui.north west) {Couche Présentation (\texttt{src/ui/})};
+    \node[mod] (m_menu)    at ([xshift=-4.9cm,yshift=-0.24cm]ui.center) {menu / intro};
+    \node[mod] (m_sess)    at ([xshift=-1.9cm,yshift=-0.24cm]ui.center) {session / editor};
+    \node[mod] (m_rend)    at ([xshift=1.3cm,yshift=-0.24cm]ui.center)  {render / sprites};
+    \node[mod] (m_crt)     at ([xshift=4.7cm,yshift=-0.24cm]ui.center)  {crt / canvas / picker};
+
+    % Core Layer
+    \node[layer, below=0.85cm of ui, minimum height=1.6cm, draw=ensetblue, fill=ensetblue!5] (core) {};
+    \node[anchor=north west, font=\bfseries\small\color{ensetblue}] at ([xshift=6pt,yshift=-3pt]core.north west) {Couche Métier Pure (\texttt{src/core/}) -- Zéro E/S d'affichage};
+    \node[mod] (m_game)    at ([xshift=-5.4cm,yshift=-0.24cm]core.center) {game / cells};
+    \node[mod] (m_lvl)     at ([xshift=-2.3cm,yshift=-0.24cm]core.center) {level / solver};
+    \node[mod] (m_save)    at ([xshift=1.1cm,yshift=-0.24cm]core.center)  {save / scores / settings};
+    \node[mod] (m_ext)     at ([xshift=5.1cm,yshift=-0.24cm]core.center)  {hints / share / endless};
+
+    % Plat Layer
+    \node[layer, below=0.85cm of core, minimum height=1.45cm] (plat) {};
+    \node[anchor=north west, font=\bfseries\small\color{black!80}] at ([xshift=6pt,yshift=-3pt]plat.north west) {Couche Plateforme (\texttt{src/plat/}) -- Pilotes Linux / Win32 / macOS};
+    \node[mod] (m_plat)    at ([xshift=-4.2cm,yshift=-0.22cm]plat.center) {platform (clavier, temps)};
+    \node[mod] (m_pad)     at ([xshift=0.0cm,yshift=-0.22cm]plat.center)  {pad (XInput / js0)};
+    \node[mod] (m_sfx)     at ([xshift=4.2cm,yshift=-0.22cm]plat.center)  {sfx / net (TCP LAN)};
+
+    % Tools
+    \node[tool, below=0.75cm of plat, xshift=-3.5cm, minimum width=6.1cm] (t_test) {\textbf{Tests unitaires} (\texttt{tools/test\_rules.c}, \texttt{test\_extra.c})\\1\,111 vérifications automatisées};
+    \node[tool, below=0.75cm of plat, xshift=3.5cm, minimum width=6.1cm] (t_solve) {\textbf{Solveur A*} (\texttt{tools/solve.c})\\Preuve de faisabilité sur les 26 niveaux};
+
+    % Vertical Arrows
+    \draw[arr] (ui.south) -- node[right, font=\scriptsize\color{black!65}] {pilote et lit \texttt{const Game*}} (core.north);
+    \draw[arr] (core.south) -- node[right, font=\scriptsize\color{black!65}] {horloge, fichiers} (plat.north);
+
+    % Validation Arrows routed cleanly OUTSIDE plat
+    \draw[arr, dashed, color=ensetblue] (t_test.west) -- ++(-0.55,0) |- (core.west);
+    \draw[arr, dashed, color=ensetblue] (t_solve.east) -- ++(0.55,0) |- (core.east);
+\end{tikzpicture}
+\caption{Architecture modulaire en trois couches et liaison directe des outils de validation à \texttt{src/core/}.}
+\label{fig:arch}
+\end{figure}
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l p{3.9cm} p{9.1cm}@{}}
+\toprule
+\textbf{Couche} & \textbf{Modules} & \textbf{Responsabilités principales} \\
+\midrule
+Entrée & \texttt{main.c} & Analyse \texttt{-\/-skip-intro}, initialise terminal/audio/paramètres, lance boot $\rightarrow$ menu $\rightarrow$ arrêt. \\
+Métier & \texttt{cells}, \texttt{level}, \texttt{game} & Codage \texttt{0}--\texttt{9}, lecture/validation des niveaux, règles temps réel, collisions, score. \\
+Métier & \texttt{save}, \texttt{scores}, \texttt{settings} & Persistance texte des parties (\texttt{.sav}), du top~10 (\texttt{scores.txt}) et des options. \\
+Métier & \texttt{solver}, \texttt{hints}, \texttt{share}, \texttt{endless} & Solveur A*, aides contextuelles, codes de partage et générateur infini. \\
+Plateforme & \texttt{platform}, \texttt{pad}, \texttt{sfx}, \texttt{net} & Clavier non bloquant (Kitty/Win32), horloge ms, manette, effets WAV, réseau LAN. \\
+UI & \texttt{session}, \texttt{menu}, \texttt{render}, \texttt{sprites} & Boucle de partie (vies, pause, sauvegarde), menus, rendu adapté à la taille du terminal. \\
+UI & \texttt{canvas}, \texttt{crt}, \texttt{room}, \texttt{intro}, \texttt{picker}, \texttt{editor} & Tampon différentiel ANSI, effet CRT, décor PC, saisie adaptative, éditeur de niveaux. \\
+\bottomrule
+\end{tabular}
+\caption{Synthèse des modules du projet dans \texttt{snoopy/src/}.}
+\label{tab:modules}
+\end{table}
+
+\section{Structures de données et paramètres d'équilibrage}
+
+L'absence totale de variable globale dans \texttt{game.c} permet d'instancier plusieurs états de jeu simultanément (par exemple pour le solveur A* ou la course multijoueur). Les structures centrales sont :
+
+\begin{itemize}
+    \item \texttt{LevelData} (\texttt{level.h}) : contient le mot de passe (\texttt{password[16]}), le titre (\texttt{title[40]}), les modificateurs optionnels (\texttt{Mods}) et la grille statique \texttt{cell[LV\_H][LV\_W]}.
+    \item \texttt{Game} (\texttt{game.h}) : regroupe l'état complet d'une partie en cours : numéro de niveau, vies, score, temps restant (\texttt{time\_left\_ms}), position et direction de Snoopy (\texttt{sx}, \texttt{sy}, \texttt{face}), compteurs d'oiseaux, état courant (\texttt{GS\_PLAY}, \texttt{GS\_WON}, \texttt{GS\_DEAD}, \texttt{GS\_TIMEUP}), grilles dynamiques (\texttt{cell}, \texttt{floor}, \texttt{pushed}, \texttt{seen}), tableau de balles (\texttt{Ball}), blocs glissants (\texttt{Slide}), et accumulateurs de temps.
+    \item \texttt{Ball} : coordonnées $(x,y)$, vecteur vitesse diagonal $(dx,dy)\in\{-1,+1\}^2$, indicateur \texttt{solid}.
+    \item \texttt{Slide} : coordonnées $(x,y)$ et direction d'un bloc flèche actuellement en glissement.
+    \item \texttt{ScoreEntry} (\texttt{scores.h}) : couple nom du joueur et score pour le classement des 10~meilleurs.
+\end{itemize}
+
+\begin{lstlisting}[style=cstyle,float=htbp,caption={Extrait des structures centrales du moteur (\texttt{src/core/game.h})}]
+typedef struct { int x, y, dx, dy, solid; } Ball;
+typedef struct { int active, x, y, dir; } Slide;
+
+typedef struct {
+    int level;                         /* numero du niveau (1..N)     */
+    unsigned char cell[LV_H][LV_W];    /* blocs, oiseaux, objets      */
+    unsigned char floor[LV_H][LV_W];   /* sol (trous, glace, plaques) */
+    unsigned char pushed[LV_H][LV_W];  /* masque directions poussees  */
+    int sx, sy, face;                  /* position et regard Snoopy   */
+    Ball ball[MAX_BALLS]; int nballs;  /* balles rebondissantes       */
+    Slide slide[MAX_SLIDES];           /* blocs fleches en glissement */
+    int birds, lives; long score;      /* progression et score cumule */
+    long time_left_ms, time_total_ms;  /* chronometre en ms           */
+    int blink_phase;                   /* 0 = solide, 1 = disparu     */
+    long blink_ms, ball_ms, slide_ms;  /* accumulateurs temps reel    */
+    int state, ev;                     /* GS_* et evenements EV_*     */
+} Game;
+\end{lstlisting}
+
+Tous les paramètres d'équilibrage sont centralisés en tête de \texttt{src/core/game.h} afin de faciliter toute modification :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l r p{8.0cm}@{}}
+\toprule
+\textbf{Constante} & \textbf{Valeur} & \textbf{Signification} \\
+\midrule
+\texttt{LV\_W}, \texttt{LV\_H} & $20 \times 10$ & Dimensions de la matrice de jeu \\
+\texttt{LEVEL\_TIME\_MS} & 120\,000~ms & Durée réglementaire d'un niveau (120~secondes) \\
+\texttt{START\_LIVES} & 3 & Nombre de vies au démarrage d'une partie \\
+\texttt{BIRDS\_TO\_WIN} & 4 & Nombre d'oiseaux requis pour gagner un niveau \\
+\texttt{POINTS\_PER\_SEC} & 100 & Points attribués par seconde restante \\
+\texttt{BALL\_STEP\_MS} & 240~ms & Période d'avancement d'une balle (1 case / 240~ms) \\
+\texttt{SLIDE\_STEP\_MS} & 55~ms & Vitesse de glissement d'un bloc flèche \\
+\texttt{BLINK\_MS} & 2\,000~ms & Période d'alternance des blocs clignotants \\
+\texttt{MOVE\_GAP\_MS} & 80~ms & Intervalle minimal entre deux pas de Snoopy (\texttt{session.c}) \\
+\bottomrule
+\end{tabular}
+\caption{Principales constantes d'équilibrage du moteur (\texttt{src/core/game.h}).}
+\label{tab:constants}
+\end{table}
+
+\section{Spécification IN/OUT des sous-programmes clés}
+
+Conformément aux exigences méthodologiques du projet, chaque fonction publique est spécifiée dans son fichier d'en-tête \texttt{.h} par ses paramètres d'entrée (\texttt{IN}), de sortie (\texttt{OUT}) et sa valeur de retour.
+
+\begin{lstlisting}[style=pseudo,float=htbp,caption={Spécification de l'interface du moteur de jeu (\texttt{src/core/game.h})}]
+Procédure game_start_level(OUT g, IN numéro, IN ld, IN vies, IN score)
+  // Initialise l'état complet g à partir de la grille ld ; conserve vies et score
+
+Fonction game_move(IN OUT g, IN dir) : MV_BLOCKED | MV_MOVED | MV_DIED
+  // Oriente Snoopy vers dir et tente un déplacement (poussée, oiseau, piège...)
+
+Fonction game_break(IN OUT g) : booléen
+  // Casse le bloc cassable situé devant Snoopy ; retourne 1 si un bloc est touché
+
+Procédure game_update(IN OUT g, IN dt_ms)
+  // Fait progresser le chronomètre, les balles, les glissements et les clignotements
+\end{lstlisting}
+
+\begin{lstlisting}[style=pseudo,float=htbp,caption={Spécification des modules de fichiers (\texttt{level.h}, \texttt{save.h}, \texttt{scores.h})}]
+Fonction level_count() : entier
+  // Compte les fichiers consécutifs levels/level1.txt, level2.txt, ...
+
+Fonction level_load(IN n, OUT ld) : booléen
+  // Lit et valide le niveau n via level_check ; retourne 0 en cas d'erreur
+
+Fonction level_find_password(IN pw) : entier
+  // Recherche insensible à la casse du mot de passe pw ; retourne le numéro ou 0
+
+Fonction save_game(IN g, IN nom) : booléen
+Fonction load_game(OUT g, IN nom) : booléen
+
+Fonction scores_load(OUT table) : entier      // Lit le top 10 depuis userdata/scores.txt
+Procédure scores_add(IN nom, IN score)        // Insère et conserve les 10 meilleurs
+\end{lstlisting}
+
+\section{Algorithmes fondamentaux du moteur}
+
+\subsection{Boucle temps réel et accumulateurs de temps}
+
+Dans \texttt{src/ui/session.c}, la boucle principale d'un niveau (\texttt{play\_level}) interroge le clavier sans bloquer (\texttt{getkey}), mesure le temps réel écoulé \texttt{dt} via une horloge monotone (\texttt{plat\_now}), puis appelle \texttt{game\_update(g, dt)}. Afin d'éviter tout saut temporel en cas de ralentissement système, \texttt{dt} est borné à \texttt{200~ms}. En mode pause (\texttt{pause\_menu}), \texttt{game\_update} n'est plus appelé : balles, blocs et chronomètre sont immédiatement figés.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+    st/.style={draw=ensetblue, fill=white, rounded corners=3pt, line width=0.7pt, minimum width=2.7cm, minimum height=0.9cm, align=center, font=\small\bfseries},
+    endst/.style={draw=black!50, fill=white, rounded corners=3pt, line width=0.7pt, minimum width=2.5cm, minimum height=0.85cm, align=center, font=\small\bfseries},
+    arr/.style={-{Stealth[length=2.0mm]}, line width=0.7pt, color=black!65}
+]
+    \node[st] (play) {\texttt{GS\_PLAY}\\(Partie active)};
+    \node[st, above=1.0cm of play, draw=black!50] (pause) {Menu Pause\\(Temps figé)};
+    \node[endst, right=2.4cm of play, draw=ensetblue, text=ensetblue] (won) {\texttt{GS\_WON}\\Niveau réussi};
+    \node[endst, below left=1.1cm and 0.4cm of play] (dead) {\texttt{GS\_DEAD}\\Balle / Piège};
+    \node[endst, below right=1.1cm and 0.4cm of play] (time) {\texttt{GS\_TIMEUP}\\Temps = 0};
+
+    \draw[arr, bend left=18] (play) to node[left, font=\scriptsize] {\texttt{P}} (pause);
+    \draw[arr, bend left=18] (pause) to node[right, font=\scriptsize] {Reprise} (play);
+    \draw[arr] (play) -- node[above, font=\scriptsize] {4 oiseaux} (won);
+    \draw[arr] (play) -- node[left, font=\scriptsize, xshift=-2pt] {collision} (dead);
+    \draw[arr] (play) -- node[right, font=\scriptsize, xshift=2pt] {chrono $\leq 0$} (time);
+\end{tikzpicture}
+\caption{Cycle d'états d'un niveau dans le moteur (\texttt{game.h} / \texttt{session.c}).}
+\label{fig:states}
+\end{figure}
+
+\begin{lstlisting}[style=pseudo,caption={Boucle principale d'un niveau (\texttt{play\_level} dans \texttt{src/ui/session.c})}]
+Procédure play_level(IN OUT g)
+  dernier <- plat_now()
+  Répéter
+    Tant que (k <- getkey()) <> K_NONE Faire
+      Si k = 'P' Alors
+        pr <- pause_menu(g)               // fige le moteur ; propose sauvegarde
+        Si pr >= 0 Alors Retourner pr     // sauvé ou quitté
+        dernier <- plat_now()
+      Sinon Si k = K_ESC Alors
+        Si confirmer_quitter() Alors Retourner PL_QUIT
+        dernier <- plat_now()
+      Sinon
+        handle_play_key(g, k)             // déplacement, casse (Espace/B)
+      FinSi
+    FinTantQue
+    dt <- min(plat_now() - dernier, 200) ; dernier <- plat_now()
+    game_update(g, dt)
+    Si g.state <> GS_PLAY Alors Retourner (g.state = GS_WON) ? PL_WON : PL_LOST
+    afficher_si_tick_écoulé(g)
+  Jusqu'à fin
+Fin
+\end{lstlisting}
+
+\subsection{Déplacement de la balle rebondissante}
+
+L'algorithme \texttt{step\_balls} implémente fidèlement la physique diagonale : les composantes $(dx, dy) \in \{-1, +1\}^2$ ne sont inversées que lorsque la prochaine coordonnée sortirait de la matrice $20 \times 10$. Aucun test n'est effectué sur les blocs, de sorte que la balle traverse tous les obstacles et n'interagit qu'avec Snoopy.
+
+\begin{lstlisting}[style=pseudo,float=htbp,caption={Avancement d'une balle ordinaire (\texttt{step\_balls} dans \texttt{src/core/game.c})}]
+Procédure AvancerBalle(IN OUT g, IN OUT b)
+  Si b.x + b.dx < 0 ou b.x + b.dx >= LV_W Alors
+    b.dx <- -b.dx                         // rebond sur bord gauche ou droit
+  FinSi
+  Si b.y + b.dy < 0 ou b.y + b.dy >= LV_H Alors
+    b.dy <- -b.dy                         // rebond sur bord haut ou bas
+  FinSi
+  b.x <- b.x + b.dx
+  b.y <- b.y + b.dy
+  Si b.x = g.sx et b.y = g.sy Alors
+    hurt(g)                               // perte d'une vie
+  FinSi
+Fin
+\end{lstlisting}
+
+\subsection{Déplacement de Snoopy et interactions avec les blocs}
+
+La fonction \texttt{step\_snoopy} évalue la case cible $(nx, ny)$ après vérification des bornes (\texttt{inside(nx, ny)}) :
+\begin{itemize}
+    \item \textbf{Case vide (\texttt{0})} : Snoopy avance immédiatement.
+    \item \textbf{Oiseau (\texttt{9})} : la case devient vide, \texttt{g->birds} est incrémenté et \texttt{check\_win(g)} vérifie si les 4~oiseaux sont réunis.
+    \item \textbf{Bloc piégé (\texttt{3})} : Snoopy avance sur la case et \texttt{hurt(g)} déclenche la perte de vie.
+    \item \textbf{Mur (\texttt{4}) ou bloc cassable (\texttt{1})} : mouvement refusé (\texttt{MV\_BLOCKED}).
+    \item \textbf{Bloc clignotant (\texttt{5})} : refusé si \texttt{g->blink\_phase == 0} (solide), traversable si \texttt{g->blink\_phase == 1} (disparu).
+    \item \textbf{Caisse poussable (\texttt{6})} : si la direction n'est pas déjà marquée dans \texttt{g->pushed[ny][nx]} et que la case $(nx+dx, ny+dy)$ est libre, la caisse avance d'une case, son masque de poussée est transféré avec le bit de direction activé, et Snoopy occupe son ancienne case.
+    \item \textbf{Bloc flèche (\texttt{2})} : si la case derrière est libre, le bloc est transféré dans le tableau \texttt{g->slide[]} et glisse de case en case toutes les \texttt{55~ms} via \texttt{step\_slides}.
+\end{itemize}
+
+\subsection{Victoire, défaite et calcul du score}
+
+Lorsque \texttt{g->birds >= BIRDS\_TO\_WIN} (4), \texttt{check\_win} passe l'état à \texttt{GS\_WON} et met à jour le score cumulé :
+\[
+S_{\text{niveau}} = \left\lfloor \frac{\text{time\_left\_ms}}{1000} \right\rfloor \times 100,
+\qquad
+S_{\text{total}} \leftarrow S_{\text{total}} + S_{\text{niveau}}.
+\]
+En cas de collision létale (\texttt{GS\_DEAD}) ou d'expiration du chronomètre (\texttt{GS\_TIMEUP}), la session décrémente \texttt{g->lives}. S'il reste des vies, le niveau redémarre ; à 0~vie, l'écran \textit{Game Over} s'affiche et propose d'enregistrer le score dans \texttt{userdata/scores.txt}.
+
+\section{Persistance : niveaux, sauvegardes, mots de passe et scores}
+
+\paragraph{Fichiers de niveau (\texttt{snoopy/levels/levelN.txt}).}
+Les plateaux sont externalisés en texte brut : lignes de commentaires \texttt{\#}, mot de passe en ligne~1, titre en ligne~2, modificateurs éventuels (\texttt{@...}), puis 10~lignes de 20~caractères. Ajouter un fichier \texttt{levelN.txt} intègre automatiquement le niveau au jeu sans recompilation. La fonction \texttt{level\_check} rejette tout niveau mal formé (nombre de Snoopy, d'oiseaux ou de balles incorrect).
+
+\begin{lstlisting}[style=plain,float=htbp,caption={Extrait de \texttt{snoopy/levels/level1.txt} (niveau 1 : « Warm Up »)}]
+# Level 1: Warm Up  (balls: 1)
+WOODSTOCK
+Warm Up
+90000000000000000009
+00000000000000000000
+00044000000000044000
+00044004000040044000
+00000000070000000000
+00800000000000000000
+00044004000040044000
+00044000000000044000
+00000000000000000000
+90000000000000000009
+\end{lstlisting}
+
+\paragraph{Sauvegarde et chargement (\texttt{src/core/save.c}).}
+Accessible directement au clavier via \texttt{Ctrl+S} (avec contrôle de flux logiciel \texttt{IXON}/\texttt{IXOFF} désactivé sous POSIX pour ne jamais bloquer le terminal) ou depuis le menu Pause (\texttt{P} $\rightarrow$ \texttt{SAVE GAME}, notamment à la manette), la sauvegarde demande un nom de fichier, écrit \texttt{userdata/<nom>.sav} puis renvoie au menu. Le format texte versionné (\texttt{SNOOPYSAVE 2}) enregistre l'intégralité de l'état : niveau, vies, score, temps restant, position et orientation de Snoopy, oiseaux récupérés, balles (coordonnées et vecteurs vitesse), entités actives et quatre grilles $10\times 20$ encodées en base~36 (blocs restants, sol, historique des poussées \texttt{pushed}, visibilité).
+
+\paragraph{Mots de passe et scores.}
+Chaque niveau possède un mot de passe unique insensible à la casse (\texttt{level\_find\_password}). Les scores sont stockés dans \texttt{userdata/scores.txt} via un tri par insertion qui conserve les 10~meilleurs résultats (\texttt{scores\_add}).
+
+\section{Gestion non bloquante des entrées (\texttt{platform.c})}
+
+En mode console standard, la lecture d'une touche ne doit ni bloquer la boucle temps réel ni exiger \texttt{ENTER}. Sous POSIX (Linux/macOS), \texttt{plat\_init} désactive les drapeaux \texttt{ICANON} et \texttt{ECHO} via \texttt{termios} et lit l'entrée standard sans blocage via \texttt{select}. Sous Windows, \texttt{platform.c} utilise l'API console \texttt{ReadConsoleInputA}.
+
+Afin d'offrir une réactivité digne d'un jeu natif, \texttt{platform.c} gère également l'état physique des touches directionnelles maintenues (\texttt{WASD} et flèches) grâce au protocole clavier Kitty (\texttt{CSI > 27 u}, détecté automatiquement au démarrage avec repli transparent sur les terminaux classiques) sous POSIX, et aux événements \texttt{KEY\_EVENT} press/release sous Windows. Ainsi, appuyer sur \texttt{Espace} ou \texttt{B} pour casser un bloc tout en maintenant une direction n'interrompt plus le mouvement de Snoopy.
+
+\section{Analyse de la complexité et gestion mémoire}
+
+En programmation C, la maîtrise des coûts algorithmiques et de l'empreinte mémoire conditionne directement la stabilité du programme. Les choix retenus répondent à trois principes :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l c p{7.8cm}@{}}
+\toprule
+\textbf{Opération} & \textbf{Complexité} & \textbf{Justification technique} \\
+\midrule
+\texttt{game\_move}, \texttt{game\_break} & $\mathcal{O}(1)$ & Accès direct par indices \texttt{cell[y][x]} dans une matrice fixe $10\times 20$. \\
+\texttt{step\_balls}, \texttt{step\_slides} & $\mathcal{O}(B + S)$ & Au plus $B \le 4$ balles et $S \le 8$ glissements : coût constant borné. \\
+\texttt{cv\_flip} (\texttt{canvas.c}) & $\mathcal{O}(W \cdot H)$ & Comparaison cellule à cellule ; seules les cases modifiées sont écrites sur \texttt{stdout}. \\
+\texttt{scores\_add} (\texttt{scores.c}) & $\mathcal{O}(K)$ & Tri par insertion sur $K \le 10$ entrées. \\
+\texttt{solver\_solve} (\texttt{solver.c}) & $\mathcal{O}(E \log E)$ & File de priorité (tas binaire) et table de hachage d'états bornée (\texttt{node\_limit}). \\
+\bottomrule
+\end{tabular}
+\caption{Complexité temporelle des opérations principales du moteur et des outils.}
+\label{tab:complexity}
+\end{table}
+
+\paragraph{Sûreté mémoire.} Durant toute la boucle de jeu, aucune allocation dynamique (\texttt{malloc}/\texttt{free}) n'est effectuée : les structures \texttt{Game} et les tampons de rendu sont de taille fixe et bornée. Seul le solveur hors ligne (\texttt{solver.c}) alloue dynamiquement ses tables de recherche et les libère systématiquement avant de retourner, éliminant tout risque de fuite mémoire en partie.
+
+% =====================================================
+% ================ CHAPITRE 3 =========================
+% =====================================================
+\chapter{Progression des niveaux et extensions}
+
+\section{Courbe d'apprentissage des niveaux}
+
+Le cahier des charges demande au minimum un niveau par membre de l'équipe ($\geq 4$), de difficulté croissante. Notre livraison comporte 26 niveaux structurés en deux vagues :
+\begin{itemize}
+    \item \textbf{Niveaux 1 à 10 (socle du cahier des charges)} : chaque niveau introduit une unique mécanique de base (murs et balle, blocs cassables, caisses poussables, blocs flèches, pièges, blocs clignotants, double balle), puis combine l'ensemble dans des puzzles de plus en plus riches jusqu'à la forteresse du niveau~10.
+    \item \textbf{Niveaux 11 à 26 (extensions)} : prolongent la campagne avec de nouvelles mécaniques de puzzle et de nouvelles menaces (blocs résistants, trous, clés/serrures, plaques et portes, glace, téléporteurs, balles de fer, patrouilleurs, lasers, brouillard, commandes inversées).
+\end{itemize}
+
+{\small
+\begin{longtable}{@{}c l l p{6.6cm}@{}}
+\caption{Les 26 niveaux livrés : mots de passe, titres et progression des mécaniques.}
+\label{tab:levels} \\
+\toprule
+\textbf{N°} & \textbf{Mot de passe} & \textbf{Titre} & \textbf{Mécanique introduite} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N°} & \textbf{Mot de passe} & \textbf{Titre} & \textbf{Mécanique introduite} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{4}{@{}l}{\textit{Niveaux 1 à 10 : mécaniques fondamentales du cahier des charges}} \\
+\midrule
+1  & \texttt{WOODSTOCK}  & Warm Up         & Murs indestructibles, 4 oiseaux, 1 balle rebondissante \\
+2  & \texttt{LUCY}       & Break Time      & Blocs cassables (\texttt{1}) \\
+3  & \texttt{LINUS}      & Crate Escape    & Caisses poussables une fois par direction (\texttt{6}) \\
+4  & \texttt{SCHROEDER}  & Ice Slide       & Blocs flèches à glissement automatique (\texttt{2}) \\
+5  & \texttt{PEPPERMINT} & Danger Zone     & Blocs piégés mortels (\texttt{3}) \\
+6  & \texttt{BEAGLE}     & Now You See Me  & Blocs disparition/apparition (\texttt{5}) \\
+7  & \texttt{MARCIE}     & Double Trouble  & 2 balles simultanées, passages gardés \\
+8  & \texttt{SALLY}      & Chain Reaction  & Enchaînements de poussées et casses \\
+9  & \texttt{FRANKLIN}   & Locked Doors    & Combinaison de toutes les mécaniques de base \\
+10 & \texttt{CHARLIE}    & The Fortress    & Synthèse finale des règles de base \\
+\midrule
+\multicolumn{4}{@{}l}{\textit{Niveaux 11 à 26 : mécaniques avancées (extensions)}} \\
+\midrule
+11 & \texttt{SHERMY}     & Tough Love      & Blocs résistants (2 coups) \\
+12 & \texttt{PIGPEN}     & Watch Your Step & Trous à combler par un bloc \\
+13 & \texttt{RERUN}      & Lock and Key    & Clés et serrures \\
+14 & \texttt{FRIEDA}     & Pressure        & Plaques de pression et portes \\
+15 & \texttt{VIOLET}     & Slippery Slope  & Sol de glace (glissade sans contrôle) \\
+16 & \texttt{EUDORA}     & Thin Floor      & Sol fragile qui s'effondre \\
+17 & \texttt{SPIKE}      & Beam Me Up      & Téléporteurs par paires (\texttt{A/B/C}) \\
+18 & \texttt{OLAF}       & Bounce House    & Balles de fer (rebond sur les blocs) \\
+19 & \texttt{ANDY}       & Red Baron       & Ennemis en patrouille linéaire \\
+20 & \texttt{MOLLY}      & Laser Tag       & Lasers avec phase d'avertissement \\
+21 & \texttt{TRUFFLES}   & Hide and Seek   & Oiseau sauteur entre deux nids \\
+22 & \texttt{ROY}        & Risky Business  & Bonus (horloge, cœur, bouclier) gardés \\
+23 & \texttt{LILA}       & Lights Out      & Brouillard (visibilité limitée à 3 cases) \\
+24 & \texttt{RAYMOND}    & Speed Run       & Temps réduit et menaces accélérées \\
+25 & \texttt{PATTY}      & Upside Down     & Commandes inversées \\
+26 & \texttt{SNOOPY}     & Snoopy's Revenge & Synthèse complète avec brouillard \\
+\end{longtable}}
+
+\section{Étude de cas : le niveau 4 « Ice Slide »}
+
+Le niveau~4 (mot de passe \texttt{SCHROEDER}) illustre la conception d'un niveau de base centré sur le bloc flèche (\texttt{2}). Poussé dans une direction, celui-ci glisse jusqu'à un obstacle et peut libérer un passage ou, au contraire, se retrouver définitivement bloqué en cas d'erreur de poussée :
+
+\begin{lstlisting}[style=plain,caption={Grille du niveau 4 (\texttt{snoopy/levels/level4.txt})}]
+90000400000000000409
+44404400000000000060
+00020040000000084044
+00000000044000000000
+00000040000004010000
+00001040070004000000
+00000000044000000000
+00040000000004002000
+44400000000000440444
+91100000000000400009
+\end{lstlisting}
+
+Les quatre oiseaux (\texttt{9}) occupent les quatre coins, Snoopy (\texttt{7}) démarre au centre, une balle (\texttt{8}) patrouille le plateau, tandis que des blocs cassables (\texttt{1}), une caisse (\texttt{6}) et deux blocs flèches (\texttt{2}) structurent les accès. Le solveur A* trouve une solution optimale en 75~actions (4\,886~états explorés).
+
+\section{Fonctionnalités complémentaires et modes de jeu}
+
+Tout en préservant la simplicité du noyau de base décrit aux chapitres~1 et~2, l'architecture en trois couches a permis d'ajouter plusieurs modes et raffinements techniques résumés ci-dessous (tableau~\ref{tab:extensions}).
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l p{3.8cm} p{6.8cm}@{}}
+\toprule
+\textbf{Extension / Mode} & \textbf{Modules} & \textbf{Apport fonctionnel et technique} \\
+\midrule
+Mode Infini (\textit{Endless}) & \texttt{endless.c}, \texttt{solver.c} & Vagues infinies générées procéduralement et prouvées faisables par A*. \\
+Multijoueur LAN (2--4P) & \texttt{net.c}, \texttt{session.c} & Course en réseau local TCP (port~7777), synchronisation temps réel. \\
+Manette \& UX adaptative & \texttt{pad.c}, \texttt{platform.c}, \texttt{picker.c} & Gamepad natif, aides dynamiques clavier/manette, clavier virtuel adaptatif. \\
+Éditeur \& Partage & \texttt{editor.c}, \texttt{share.c} & Création de niveaux, contrôle solveur, codes \texttt{SNP1-}/\texttt{SNPK1-} avec CRC-16. \\
+Rendu CRT, Audio \& Aide & \texttt{canvas.c}, \texttt{crt.c}, \texttt{sfx.c}, \texttt{hints.c} & 6 thèmes (dont daltonien et thème clair), 14~WAV, aides contextuelles, difficulté Facile/Normale, meilleurs temps. \\
+\bottomrule
+\end{tabular}
+\caption{Vue d'ensemble des fonctionnalités complémentaires intégrées au projet.}
+\label{tab:extensions}
+\end{table}
+
+\subsection{Mode Infini (\textit{Endless Mode})}
+Débloqué automatiquement après avoir terminé la campagne (niveau~26), le module \texttt{endless.c} génère des vagues de difficulté croissante à partir de 6~archétypes d'arènes combinés à 4~symétries (24~agencements), enrichis de modificateurs progressifs (\texttt{[SPEED]}, \texttt{[IRON]}, \texttt{[FOG]}, \texttt{[MIRROR]}, \texttt{[CHAOS]}). Avant d'être présentée au joueur, chaque vague générée est automatiquement vérifiée par \texttt{solver\_solve} afin de garantir qu'elle est strictement réalisable et respecte une profondeur minimale de solution. Le record (meilleure vague et score) est persisté dans \texttt{userdata/endless.txt}.
+
+\subsection{Mode Multijoueur LAN (Course 2 à 4 joueurs)}
+Le module \texttt{net.c} et la boucle \texttt{session\_versus} implémentent une course compétitive en réseau local réunissant de 2 à 4~joueurs (\texttt{NET\_MAX\_PLAYERS = 4}) sur TCP (port~\texttt{7777}, sockets non bloquants avec \texttt{TCP\_NODELAY}). L'hôte agit comme relais en étoile : il diffuse le niveau choisi via un code \texttt{SNP1-}, synchronise le départ (« prêt » simultané), puis relaie toutes les \texttt{50~ms} des instantanés binaires \texttt{NetSnap} (encadrés par le marqueur \texttt{"SNPN"} avec conversion \texttt{htonl}/\texttt{ntohl}). Le premier joueur à secourir ses 4~oiseaux remporte la course ; l'affichage s'adapte automatiquement en écran partagé côte à côte (2~joueurs) ou en grille $2\times 2$ (3--4~joueurs).
+
+\subsection{Support Manette et ergonomie adaptative}
+Le pilote \texttt{pad.c} prend en charge les manettes de type Xbox et PlayStation sans bibliothèque externe (\texttt{XInput} chargé dynamiquement sous Windows, \texttt{/dev/input/js0} avec détection à chaud sous Linux) en traduisant directions et boutons vers les codes clavier unifiés. Grâce à \texttt{plat\_using\_pad()}, l'interface bascule instantanément d'un mode à l'autre :
+\begin{itemize}
+    \item les indications à l'écran n'affichent \emph{que} les touches du périphérique actuellement utilisé (clavier seul ou manette seule), évitant toute surcharge visuelle ;
+    \item les écrans de saisie de texte (\texttt{picker.c} : sauvegardes, mots de passe, scores, IP) n'affichent le clavier virtuel qu'en mode manette et basculent vers un champ compact dès qu'une touche clavier est pressée ;
+    \item en mode clavier, \texttt{WASD} et les flèches fonctionnent uniformément dans les menus comme en jeu.
+\end{itemize}
+
+\subsection{Éditeur de niveaux, partage et confort de jeu}
+L'éditeur intégré (\texttt{editor.c}) permet de dessiner un niveau avec les sprites réels, d'éditer ses modificateurs, de le tester sur-le-champ et de le partager par un code compact \texttt{SNP1-} (compression RLE + Base64 + somme de contrôle CRC-16, ou packs \texttt{SNPK1-} jusqu'à 8~niveaux) copié via OSC~52. Enfin, le confort de jeu est complété par 6~thèmes de couleurs (palette, phosphores vert/ambre/blanc, daltonien Okabe-Ito et thème clair), un mode de difficulté Facile ($-40\%$ sur la vitesse des menaces), un tableau des meilleurs temps par niveau, des aides contextuelles automatiques (\texttt{hints.c}) et 14~effets sonores WAV (\texttt{sfx.c}).
+
+% =====================================================
+% ================ CHAPITRE 4 =========================
+% =====================================================
+\chapter{Validation, tests automatisés et conformité}
+
+\section{Suite de tests unitaires (\texttt{make test})}
+
+Grâce à la séparation entre \texttt{src/core/} et l'interface, deux programmes de tests automatisés compilent directement les règles réelles du jeu et s'exécutent en quelques secondes :
+
+\begin{itemize}
+    \item \textbf{\texttt{tools/test\_rules.c} (251~vérifications)} : valide unitairement les règles fondamentales du moteur : déplacements, limites de grille, blocs cassables, caisses (une fois par direction), blocs flèches, pièges, blocs clignotants, rebonds de la balle, chronomètre, calcul du score et victoire/défaite.
+    \item \textbf{\texttt{tools/test\_extra.c} (860~vérifications)} : valide la persistance (sauvegarde/chargement, scores, meilleurs temps, paramètres), le système d'aides contextuelles, les codes de partage \texttt{SNP1-}/\texttt{SNPK1-}, le générateur Endless, la manette et le protocole réseau LAN 2--4~joueurs.
+\end{itemize}
+
+\paragraph{Bilan de la campagne de tests.}
+L'exécution de \texttt{make test} totalise 1\,111 vérifications automatisées (\texttt{251 + 860}) avec 0 échec, et la compilation avec \texttt{-std=c99 -Wall -Wextra -pedantic -O2} ne produit aucun avertissement.
+
+Le tableau~\ref{tab:edgecases} illustre un échantillon représentatif des cas limites vérifiés automatiquement :
+
+\begin{table}[H]
+\centering
+\small
+\begin{tabular}{@{}l p{5.2cm} p{4.6cm} c@{}}
+\toprule
+\textbf{Suite} & \textbf{Scénario / Cas limite testé} & \textbf{Comportement attendu} & \textbf{Statut} \\
+\midrule
+\texttt{test\_rules} & Pousser une caisse (\texttt{6}) deux fois dans la même direction & Second déplacement refusé (\texttt{pushed} verrouillé) & \badgeok \\
+\texttt{test\_rules} & Sortie de plateau ou poussée contre un mur & Position inchangée, aucun dépassement mémoire & \badgeok \\
+\texttt{test\_rules} & Balle diagonale traversant blocs et rebondissant aux coins & Inversion $(dx,dy)$ aux bords, collision Snoopy létale & \badgeok \\
+\texttt{test\_rules} & Expiration du chronomètre ($t \le 0$) & Passage à \texttt{GS\_TIMEUP}, perte d'une vie & \badgeok \\
+\texttt{test\_extra} & Code \texttt{SNP1-} tronqué ou altéré & Rejet immédiat par contrôle CRC-16, sans plantage & \badgeok \\
+\texttt{test\_extra} & Sauvegarde \texttt{.sav} absente ou corrompue & \texttt{load\_game} renvoie \texttt{0} et renseigne \texttt{save\_error()} & \badgeok \\
+\texttt{test\_extra} & Course LAN 3--4 joueurs avec paquets fragmentés & Resynchronisation \texttt{"SNPN"} et relais cohérent & \badgeok \\
+\bottomrule
+\end{tabular}
+\caption{Échantillon de cas limites validés par \texttt{make test}.}
+\label{tab:edgecases}
+\end{table}
+
+\section{Preuve de faisabilité par solveur A* (\texttt{make check})}
+
+Le programme \texttt{tools/solve.c} (s'appuyant sur \texttt{src/core/solver.c}) exécute une recherche A* sur les règles exactes de \texttt{game.c} en mode puzzle (sans chronomètre ni menaces mobiles) afin de prouver qu'une suite d'actions permet bien de secourir les quatre oiseaux sur chacun des 26~niveaux.
+
+{\small
+\begin{longtable}{@{}c l r r c l r r@{}}
+\caption{Résultats du solveur A* sur les 26 niveaux (\texttt{make check}).}
+\label{tab:solveur} \\
+\toprule
+\textbf{N°} & \textbf{Titre} & \textbf{Actions} & \textbf{États} & \textbf{N°} & \textbf{Titre} & \textbf{Actions} & \textbf{États} \\
+\midrule
+\endfirsthead
+\toprule
+\textbf{N°} & \textbf{Titre} & \textbf{Actions} & \textbf{États} & \textbf{N°} & \textbf{Titre} & \textbf{Actions} & \textbf{États} \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+1  & Warm Up          & 50  & 455     & 14 & Pressure         & 86  & 21\,768  \\
+2  & Break Time       & 59  & 23\,395 & 15 & Slippery Slope   & 77  & 38\,741  \\
+3  & Crate Escape     & 67  & 23\,293 & 16 & Thin Floor       & 83  & 801\,624 \\
+4  & Ice Slide        & 75  & 4\,886  & 17 & Beam Me Up       & 45  & 954      \\
+5  & Danger Zone      & 79  & 2\,763  & 18 & Bounce House     & 74  & 22\,271  \\
+6  & Now You See Me   & 80  & 7\,829  & 19 & Red Baron        & 82  & 28\,675  \\
+7  & Double Trouble   & 81  & 3\,897  & 20 & Laser Tag        & 79  & 18\,324  \\
+8  & Chain Reaction   & 104 & 7\,108  & 21 & Hide and Seek    & 78  & 48\,992  \\
+9  & Locked Doors     & 98  & 10\,950 & 22 & Risky Business   & 64  & 24\,523  \\
+10 & The Fortress     & 95  & 29\,310 & 23 & Lights Out       & 67  & 69\,383  \\
+11 & Tough Love       & 76  & 10\,957 & 24 & Speed Run        & 69  & 1\,951   \\
+12 & Watch Your Step  & 78  & 87\,866 & 25 & Upside Down      & 83  & 58\,459  \\
+13 & Lock and Key     & 100 & 99\,335 & 26 & Snoopy's Revenge & 71  & 36\,720  \\
+\end{longtable}}
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}
+\begin{axis}[
+    width=0.96\textwidth, height=6.4cm,
+    ybar, bar width=5pt,
+    xlabel={Numéro du niveau},
+    ylabel={Actions optimales},
+    xmin=0, xmax=27, ymin=0, ymax=118,
+    xtick={1,5,10,15,20,26},
+    ymajorgrids=true,
+    grid style={dashed, color=black!15},
+    axis line style={color=black!60},
+    tick style={color=black!60},
+    label style={font=\small}
+]
+\addplot[fill=ensetblue!75, draw=ensetblue] coordinates {
+ (1,50)(2,59)(3,67)(4,75)(5,79)(6,80)(7,81)(8,104)(9,98)(10,95)
+};
+\addplot[fill=black!30, draw=black!55] coordinates {
+ (11,76)(12,78)(13,100)(14,86)(15,77)(16,83)(17,45)(18,74)(19,82)(20,79)(21,78)(22,64)(23,67)(24,69)(25,83)(26,71)
+};
+\legend{\scriptsize Niveaux de base (1--10), \scriptsize Extensions (11--26)}
+\end{axis}
+\end{tikzpicture}
+\caption{Longueur de la solution optimale trouvée par le solveur A* pour chacun des 26 niveaux.}
+\label{fig:solutions}
+\end{figure}
+
+\paragraph{Limite méthodologique.} Le solveur A* garantit la résolubilité logique du puzzle mais n'intègre pas le chronomètre ni les trajectoires des balles et lasers ; l'équilibrage temporel des menaces reste donc validé par des tests manuels.
+
+\section{Matrice de conformité au cahier des charges}
+
+\begin{table}[H]
+\centering
+\small
+\renewcommand{\arraystretch}{0.94}
+\begin{tabular}{@{}p{7.8cm} c p{4.6cm}@{}}
+\toprule
+\textbf{Exigence du cahier des charges} & \textbf{Statut} & \textbf{Implémentation} \\
+\midrule
+Menu : règles, nouvelle partie, charger, mot de passe, scores, quitter & \badgeok & \texttt{src/ui/menu.c} \\
+Niveaux en fichiers texte, codage numérique \texttt{0}--\texttt{9} & \badgeok & \texttt{src/core/level.c}, \texttt{cells.c} \\
+Matrice $10\times 20$ en mémoire & \badgeok & \texttt{LV\_H}, \texttt{LV\_W} (\texttt{level.h}) \\
+Déplacement 4 directions case par case, sans \texttt{ENTER} & \badgeok & \texttt{platform.c}, \texttt{game\_move} \\
+Balle diagonale, rebonds sur bords, traverse tout & \badgeok & \texttt{step\_balls} (\texttt{game.c}) \\
+Blocs : cassable, poussable, flèche, piégé, invincible, clignotant & \badgeok & \texttt{step\_snoopy}, \texttt{game\_break} \\
+3 vies, 120~s par niveau, perte d'une vie au timeout & \badgeok & \texttt{session.c}, \texttt{game\_update} \\
+Victoire : 4 oiseaux, passage au niveau suivant avec code & \badgeok & \texttt{check\_win}, \texttt{session.c} \\
+Écran \textit{Game Over} puis retour au menu & \badgeok & \texttt{session.c} \\
+Score $= \text{temps restant} \times 100$, cumulé & \badgeok & \texttt{check\_win}, \texttt{scores.c} \\
+Sauvegarde et chargement d'une partie & \badgeok & \texttt{save.c} (\texttt{Ctrl+S} / Pause $\rightarrow$ Save) \\
+Mots de passe par niveau (insensibles à la casse) & \badgeok & \texttt{level\_find\_password} \\
+Pause figeant Snoopy, balles, blocs et chronomètre & \badgeok & Touche \texttt{P} (\texttt{session.c}) \\
+Au moins un niveau par membre ($\geq 4$) & \badgeok & 26 niveaux (\texttt{snoopy/levels/}) \\
+Code modulaire, commenté, prototypes \texttt{IN}/\texttt{OUT} & \badgeok & En-têtes \texttt{.h}, \texttt{docs/docs.md} \\
+Gestion de versions sous Git & \badgeok & Dépôt Git du projet \\
+\bottomrule
+\end{tabular}
+\caption{Conformité complète de la réalisation au cahier des charges.}
+\label{tab:conformity}
+\end{table}
+
+\paragraph{Choix d'interprétation.} Deux nuances mineures du sujet ont été tranchées proprement dans \texttt{game.c} : le code~\texttt{4} (« bloc invincible ») est implémenté comme un mur indestructible, et le bloc flèche (\texttt{2}) glisse dans la direction de poussée. Par ailleurs, la sauvegarde utilise un format texte versionné (\texttt{SNOOPYSAVE 2}) afin de rester lisible et facilement vérifiable ; elle s'effectue au clavier par un raccourci direct \texttt{Ctrl+S} (et via \texttt{Pause -> SAVE GAME} à la manette) afin de préserver la touche \texttt{S} pour le déplacement vers le bas (\texttt{WASD}).
+
+\section{Portabilité et compilation}
+
+Le projet ne requiert aucune bibliothèque externe hors bibliothèque standard C99 et \texttt{-lm} sous POSIX (plus \texttt{-lws2\_32} sous Windows/MinGW pour le réseau). Il se compile par \texttt{make}, \texttt{./build.sh} (Linux/macOS) ou \texttt{build.bat} (Windows). Un terminal sombre compatible 256~couleurs est recommandé ; le plateau s'adapte automatiquement de $44\times 17$ (compact) à $164\times 47$ (sprites $8\times 4$).
+
+\section{Méthodologie de développement et usage raisonné de l'IA}
+
+Parallèlement au travail de conception architecturale et de programmation manuelle en langage C mené par l'équipe, nous assumons pleinement l'usage constructif d'assistants d'intelligence artificielle et d'agents de développement (\textit{coding agents}) tout au long du cycle de réalisation. Employés comme multiplicateurs de productivité et outils d'assistance technique, ils ont contribué sur trois plans précis :
+
+\begin{itemize}
+    \item \textbf{Accélération et génération ciblée de code} : rédaction de portions répétitives ou structurelles (tables de sprites ASCII multi-échelles, écrans d'interface secondaires, squelettes de tests complémentaires dans \texttt{tools/test\_extra.c}, et mise en forme documentaire Markdown/\LaTeX).
+    \item \textbf{Débogage et diagnostic bas niveau} : analyse et résolution de bogues système délicats, notamment le suivi non bloquant des touches maintenues (protocole clavier Kitty sous POSIX et \texttt{ReadConsoleInputA} sous Win32), la détection dynamique du périphérique d'entrée (clavier/manette) et l'encadrement des paquets TCP en mode réseau LAN.
+    \item \textbf{Prototypage rapide d'extensions} : exploration et itération rapides autour des fonctionnalités hors socle minimal (générateur procédural du mode Infini, codec de partage \texttt{SNP1-} avec CRC-16, thèmes de rendu CRT) sans retarder la stabilisation du noyau principal.
+\end{itemize}
+
+\paragraph{Supervision humaine et validation.} L'ensemble des choix structurants — découpage en trois couches (\texttt{core}, \texttt{plat}, \texttt{ui}), modélisation des structures de données, fidélité aux règles de base et conception des niveaux — est resté entièrement sous le contrôle de l'équipe. Chaque bloc de code généré ou retouché avec l'aide d'un agent a été systématiquement relu, compilé avec les drapeaux stricts \texttt{-std=c99 -Wall -Wextra -pedantic -O2} (zéro avertissement), puis vérifié par les 1\,111~tests automatisés (\texttt{make test}), le solveur A* (\texttt{make check}) et des séances de test manuel en jeu.
+
+% =====================================================
+% ================ CONCLUSION GENERALE ================
+% =====================================================
+\chapter*{Conclusion générale}
+\addcontentsline{toc}{chapter}{Conclusion générale}
+
+Ce projet a permis de concevoir et réaliser «~La revanche de Snoopy~», un jeu de réflexion complet en langage C99 et en mode console répondant intégralement au cahier des charges : plateau $10\times 20$ chargé depuis des fichiers texte, déplacements non bloquants, balle diagonale rebondissante, ensemble des blocs spéciaux de base, gestion des vies, du chronomètre, des scores, des mots de passe, de la pause et de la sauvegarde.
+
+Sur le plan de l'ingénierie logicielle, le choix d'une architecture modulaire en trois couches (\texttt{core}, \texttt{plat}, \texttt{ui}) s'est révélé décisif : l'isolation complète du moteur de règles a rendu possibles la mise en place de 1\,111 vérifications unitaires sans échec, la preuve de faisabilité des 26~niveaux par solveur A*, ainsi que l'ajout propre d'extensions (éditeur intégré, partage de niveaux, manette adaptative, mode infini et course LAN). Par ailleurs, l'alliance de cette rigueur architecturale avec un recours assumé, ciblé et systématiquement vérifié aux assistants IA et agents de code a permis d'accélérer le développement, le débogage et l'écriture de modules complémentaires tout en conservant une maîtrise complète de la qualité du code produit.
+
+\paragraph{Limites et perspectives.} Le solveur A* ne modélise pas encore les menaces dynamiques ni le temps imparti ; une perspective naturelle consisterait à enrichir l'heuristique avec les cycles de balles et de lasers, ou à porter la couche \texttt{plat}/\texttt{ui} vers une interface graphique (SDL2) en conservant \texttt{src/core/} strictement inchangé.
+
+% =====================================================
+% ==================== REFERENCES =====================
+% =====================================================
+\renewcommand{\bibname}{Références bibliographiques}
+\begin{thebibliography}{99}
+\addcontentsline{toc}{chapter}{Références bibliographiques}
+
+\bibitem{sujet} Ravaut, F., Segado, J.-P., \textit{Projet langage C -- La revanche de Snoopy}, sujet de projet académique.
+\bibitem{kr} Kernighan, B. W., Ritchie, D. M., \textit{Le langage C}, 2\textsuperscript{e} édition, Dunod.
+\bibitem{iso99} ISO/IEC 9899:1999, \textit{Programming languages -- C}, International Organization for Standardization, 1999.
+\bibitem{hart68} Hart, P. E., Nilsson, N. J., Raphael, B., « A Formal Basis for the Heuristic Determination of Minimum Cost Paths », \textit{IEEE Transactions on Systems Science and Cybernetics}, vol.~4, n°~2, pp.~100--107, 1968.
+\bibitem{ecma48} ECMA International, \textit{Standard ECMA-48 : Control Functions for Coded Character Sets}, 5\textsuperscript{e} édition, 1991.
+\bibitem{kitty} Goyal, K., \textit{Comprehensive keyboard handling in terminals (Kitty Keyboard Protocol Specification)}, documentation technique en ligne.
+
+\end{thebibliography}
+
+% =====================================================
+% ======================= ANNEXES =====================
+% =====================================================
+\appendix
+\renewcommand{\chaptername}{Annexe}
+
+\chapter{Compilation, exécution et vérification}
+
+Toutes les commandes ci-dessous s'exécutent depuis le répertoire \texttt{snoopy/} :
+
+\begin{lstlisting}[style=plain,caption={Commandes principales du \texttt{Makefile}}]
+cd snoopy
+make                  # Compile le jeu -> ./snoopy
+./snoopy              # Lance l'introduction complete puis le menu
+./snoopy --skip-intro # Accede directement au menu principal
+make test             # Execute les 1 111 verifications unitaires (0 echec)
+make check            # Prouve la faisabilite des 26 niveaux par solveur A*
+make clean            # Supprime les binaires (conserve userdata/)
+make distclean        # Nettoie egalement userdata/ et shared/
+\end{lstlisting}
+
+\begin{lstlisting}[style=plain,caption={Drapeaux de compilation C99 stricts (\texttt{snoopy/Makefile})}]
+gcc -std=c99 -Wall -Wextra -pedantic -O2 -Isrc -Isrc/core -Isrc/ui -Isrc/plat ... -lm
+\end{lstlisting}
+
+\chapter{Algorithmes complémentaires en pseudo-code}
+
+\noindent\textbf{Victoire et calcul du score (\texttt{check\_win})}\par\nopagebreak
+\begin{lstlisting}[style=pseudo,basicstyle=\ttfamily\footnotesize,aboveskip=4pt,belowskip=6pt]
+Procédure check_win(IN OUT g)
+  Si g.state = GS_PLAY et g.birds >= 4 Alors
+    g.score <- g.score + (g.time_left_ms div 1000) * 100
+    g.state <- GS_WON
+  FinSi
+Fin
+\end{lstlisting}
+
+\noindent\textbf{Insertion dans le tableau des scores (\texttt{scores\_add})}\par\nopagebreak
+\begin{lstlisting}[style=pseudo,basicstyle=\ttfamily\footnotesize,aboveskip=4pt,belowskip=6pt]
+Procédure scores_add(IN nom, IN score)
+  n <- scores_load(table)                  // trié par score décroissant
+  // Remplace l'entrée existante si le même nom existe déjà (insensible à la casse)
+  i <- n
+  Tant que i > 0 et table[i-1].score < score Faire
+    table[i] <- table[i-1]
+    i <- i - 1
+  FinTantQue
+  table[i] <- (nom, score)
+  Si n < 10 Alors n <- n + 1
+  enregistrer les n premières entrées dans userdata/scores.txt
+Fin
+\end{lstlisting}
+
+\noindent\textbf{Avance du temps par accumulateur (\texttt{game\_update})}\par\nopagebreak
+\begin{lstlisting}[style=pseudo,basicstyle=\ttfamily\footnotesize,aboveskip=4pt,belowskip=4pt]
+Procédure game_update(IN OUT g, IN dt)
+  Si g.state <> GS_PLAY Alors Retourner
+  g.time_left_ms <- g.time_left_ms - dt
+  Si g.time_left_ms <= 0 Alors
+    g.time_left_ms <- 0
+    g.state <- GS_TIMEUP                   // perte d'une vie
+    Retourner
+  FinSi
+  g.blink_ms <- g.blink_ms + dt
+  Tant que g.blink_ms >= g.step_blink_ms Faire
+    g.blink_phase <- 1 - g.blink_phase
+    g.blink_ms <- g.blink_ms - g.step_blink_ms
+  FinTantQue
+  g.ball_ms <- g.ball_ms + dt
+  Tant que g.ball_ms >= g.step_ball_ms et g.state = GS_PLAY Faire
+    step_balls(g)
+    g.ball_ms <- g.ball_ms - g.step_ball_ms
+  FinTantQue
+Fin
+\end{lstlisting}
+
+\end{document}

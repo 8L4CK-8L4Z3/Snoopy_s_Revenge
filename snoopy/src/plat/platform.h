@@ -9,7 +9,7 @@
 
 /* key codes: printable keys use their ASCII value */
 enum { K_NONE = -1, K_BACK = 8, K_TAB = 9, K_ENTER = 13, K_ESC = 27,
-       K_UP = 256, K_DOWN, K_LEFT, K_RIGHT, K_OTHER };
+       K_UP = 256, K_DOWN, K_LEFT, K_RIGHT, K_CTRL_S, K_OTHER };
 
 /* Prepare the terminal (raw keys, alternate screen, hidden cursor).
  * IN  want_cols, want_rows : window size we would like (may be refused). */

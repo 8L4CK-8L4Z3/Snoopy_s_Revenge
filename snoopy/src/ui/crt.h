@@ -54,16 +54,17 @@ void scr_set(Screen *s, int y, int x, char ch, int lv);
 /* A box with a border, interior cleared. IN y, x, w, h : outer size. */
 void scr_box(Screen *s, int y, int x, int w, int h, int lv);
 
-/* Cycle colour palette -> green -> amber -> white -> colour-blind. */
+/* Cycle colour palette -> green -> amber -> white -> colour-blind -> light. */
 void crt_next_phosphor(void);
 
-/* Choose the active theme. IN t : 0 palette, 1 green, 2 amber, 3 white, 4 colour-blind. */
+/* Choose the active theme. IN t : 0 palette, 1 green, 2 amber, 3 white,
+ * 4 colour-blind, 5 light. */
 void crt_set_theme(int t);
 
-/* RETURN the active theme index (0..4). */
+/* RETURN the active theme index (0..5). */
 int crt_get_theme(void);
 
-/* RETURN the display name of theme index t (0..4). */
+/* RETURN the display name of theme index t (0..5). */
 const char *crt_theme_name(int t);
 
 /* Colour of palette entry lv (0..5) in the current theme (green when the

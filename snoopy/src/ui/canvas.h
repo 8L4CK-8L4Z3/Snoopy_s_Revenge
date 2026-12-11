@@ -34,6 +34,9 @@ void cv_art(int y, int x, int fg, const char *s);
 /* IN w : number of cells filled with ch. */
 void cv_fill(int y, int x, int w, int fg, char ch);
 
+/* Set the terminal background xterm-256 colour index, or -1 for default. */
+void cv_bg(int bg);
+
 /* Send the frame to the terminal (only what changed). */
 void cv_flip(void);
 

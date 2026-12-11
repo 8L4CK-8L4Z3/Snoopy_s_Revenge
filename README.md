@@ -12,7 +12,7 @@ Beat the last level and the credits roll (also in the menu: CREDITS).
     make            (or ./build.sh, or build.bat on Windows with MinGW gcc)
     ./snoopy        (--skip-intro goes straight to the menu)
 
-See [docs.md](docs.md) for the full architecture, file format specs, and API reference.
+See [docs/docs.md](docs/docs.md) for the full architecture, file format specs, API reference, and complete function index.
 
 Use a **dark terminal theme with 256 colours** (Windows Terminal, macOS
 Terminal/iTerm, any Linux terminal). The program asks for a 112x38 window (wide
@@ -27,15 +27,17 @@ The board scales to the window, so everyone sees the same picture:
 | 44 x 17         | 2x1 (compact)   |
 
 ## Menu
-Main menu: PLAY (new game, endless mode once unlocked, load game, level password, import level),
+Main menu: PLAY (new game, endless mode once unlocked, load game, level password, import level, multiplayer LAN),
 EDITOR & SHARE (level editor, export pack, import level), RECORDS & RULES (high scores, best times,
-how to play, credits), SETTINGS (colour palette / phosphor / colour-blind, display mode, sound,
-difficulty, reset hints), QUIT. Numbers, arrows+ENTER, ESC (back) work; letter keys work in upper or lower case.
+how to play, credits), SETTINGS (colour palette / phosphor / colour-blind / light theme, display mode, sound,
+difficulty, reset hints), QUIT. Numbers, WASD/arrows+ENTER, ESC (back) work; letter keys work in upper or lower case.
 
 ## Controls
-WASD (or the arrows) walk - SPACE (or B) breaks the block you face - Z / U / Backspace undoes
-the last move - H shows, pages, or hides the hint bar (N / Tab also flips hint pages) - M sound on/off -
-P pause menu (resume, undo, save game, difficulty, sound, colour, quit) - C change colour theme - ESC menu.
+WASD (or the arrows) walk (and navigate menus) - SPACE (or B) breaks the block you face without
+interrupting held movement on Kitty-protocol terminals and Windows - H shows, pages, or hides the
+hint bar (A/D, arrows, N, or Tab flip hint pages) - M sound on/off - CTRL+S quick-save (keyboard mode) - P pause menu (resume, save
+game, difficulty, sound, colour, quit) - C change colour theme - ESC menu. On-screen key hints automatically adapt to whichever device
+(keyboard or controller) you used last.
 
 ## Controller
 A game controller (Xbox-style layout) works everywhere in the game, menus included. It is
@@ -51,8 +53,8 @@ turned into the same keys as the keyboard, so keyboard and controller can be mix
 | START | pause |
 
 In a question box ("QUIT TO THE MENU?") A answers yes and B answers no.
-Saving, passwords, and score names use an on-screen letter picker navigable with D-pad/arrows + A/ENTER
-(or direct keyboard typing).
+Saving, passwords, and score names automatically show an on-screen letter picker when using a
+controller (D-pad/stick + A), and switch to a compact direct-typing box as soon as any keyboard key is pressed.
 - **Windows:** XInput (Xbox 360/One/Series pads and anything that works as one), up to 4 pads,
   the first one found is used. Loaded when the game starts, so `build.bat` is unchanged.
 - **Linux:** the joystick device `/dev/input/js0` (set `SNOOPY_JOYSTICK=/dev/input/js1` to use
@@ -160,7 +162,7 @@ Solutions are 45-100 moves; 17 and 22 are the shortest.
 | 26 | # Level 26: Snoopy's Revenge   | SNOOPY | everything, fog 4 |
 
 C cycles the colour theme: full colour palette (default), green, amber, white
-phosphor, and colour-blind. Bigger terminals get richer sprites, bevelled blocks, a walking
+phosphor, colour-blind, and light theme. Bigger terminals get richer sprites, bevelled blocks, a walking
 Snoopy and side decorations.
 
 ## New mechanics (levels 11+)
@@ -176,7 +178,7 @@ Checks: 1 Snoopy, 4 birds (9 + m), <=2 balls, <=2 iron balls, <=4 patrols, each
 teleporter letter exactly twice, locks <= keys, doors need plates.
 
 ## Settings (main menu, saved in settings.txt)
-- COLOUR: colour theme used at start (palette, green, amber, white, colour-blind).
+- COLOUR: colour theme used at start (palette, green, amber, white, colour-blind, light theme).
 - DISPLAY: FULL SCREEN (zoom in, whole terminal) or WINDOWED (small, in the monitor).
 - SOUND: ON or OFF.
 - DIFFICULTY: NORMAL or EASY (40% slower balls, patrols & blinking blocks for speed levels).
@@ -200,8 +202,9 @@ Run from inside `snoopy/`:
     make check      A* solver (../tools/solve.c) on the real src/core/game.c rules:
                     proves each level winnable; options --path --ablate --grab
     make test       unit checks: the rules (../tools/test_rules.c, 251) and sharing,
-                    scores, hints, packs, and endless generator (../tools/test_extra.c)
-    make clean      removes binaries and generated game state (scores, times, settings, hints, endless, saves)
+                    scores, hints, endless, save, settings & 2-4P LAN (../tools/test_extra.c, 860)
+    make clean      removes object files and binaries (keeps userdata/)
+    make distclean  clean plus generated game state (userdata/ and shared/)
 Run `make check` after editing a level. It ignores balls, patrols, lasers and the clock.
 `python3 tools/generator/newlevels.py [--tune]` regenerates levels 11-26.
 `tools/generator/` holds the scripts that produced the shipped levels (not needed to play).

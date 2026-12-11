@@ -1,7 +1,7 @@
 /*
  * settings.h - the options saved between runs (settings.txt):
  *   theme      : colour theme the game starts with (0 palette, 1 green,
- *                2 amber, 3 white, 4 colour-blind)
+ *                2 amber, 3 white, 4 colour-blind, 5 light)
  *   windowed   : 0 = full screen (zoom into the monitor and play on the whole
  *                terminal), 1 = windowed (play small, inside the PC's monitor)
  *   sound      : 1 = sound effects on (default), 0 = off

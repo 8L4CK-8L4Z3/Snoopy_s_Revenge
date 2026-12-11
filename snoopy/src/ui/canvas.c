@@ -11,6 +11,15 @@ static Px prev[CV_MAXH][CV_MAXW];   /* what the terminal shows now  */
 static char out[CV_MAXW * CV_MAXH * 14 + CV_MAXH * 16 + 64];
 static int W = 80, H = 24, ox = 0, oy = 0;
 static int old_w = 0, old_h = 0, forced = 1;
+static int bg_col = -1;
+
+void cv_bg(int bg)
+{
+    if (bg != bg_col) {
+        bg_col = bg;
+        forced = 1;
+    }
+}
 
 void cv_begin(void)
 {
@@ -76,7 +85,8 @@ void cv_flip(void)
     int x, y, n = 0;
 
     if (forced) {                           /* wipe the terminal */
-        n += sprintf(out + n, "\x1b[0m\x1b[2J");
+        if (bg_col >= 0) n += sprintf(out + n, "\x1b[0;48;5;%dm\x1b[2J", bg_col);
+        else n += sprintf(out + n, "\x1b[0m\x1b[2J");
         for (y = 0; y < CV_MAXH; y++)
             for (x = 0; x < CV_MAXW; x++) {
                 prev[y][x].ch = ' ';
@@ -84,6 +94,7 @@ void cv_flip(void)
             }
         forced = 0;
     }
+    if (bg_col >= 0) n += sprintf(out + n, "\x1b[48;5;%dm", bg_col);
     for (y = 0; y < H; y++) {
         int first = -1, last = -1, color = -1;
 

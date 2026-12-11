@@ -23,7 +23,6 @@
 
 #define MOVE_GAP_MS 80          /* fastest Snoopy can walk (key repeat)  */
 #define END_PAUSE_MS 1400       /* how long the "boom" is shown          */
-#define UNDO_MAX 32             /* max moves kept for rewind             */
 
 enum { PL_WON, PL_LOST, PL_QUIT, PL_SAVED, PL_WIN_ALL };
 
@@ -299,77 +298,55 @@ static void show_life_lost(const Game *g, const char *title, int lives,
     banner_wait(g, title, 3, lost, NULL);
 }
 
-/* rewind one move from the undo stack, preserving current time & lives */
-static int undo_pop(Game *g, Game *undo_buf, int *undo_n)
-{
-    long cur_time;
-    int cur_lives;
-
-    if (*undo_n <= 0) return 0;
-    cur_time = g->time_left_ms;
-    cur_lives = g->lives;
-    *g = undo_buf[--(*undo_n)];
-    if (cur_time < g->time_left_ms) g->time_left_ms = cur_time;
-    if (cur_lives < g->lives) g->lives = cur_lives;
-    g->ev = 0;
-    sfx_play(SFX_TICK);
-    return 1;
-}
-
-/* Push a Game snapshot onto undo_buf, dropping the oldest if at UNDO_MAX. */
-static void undo_push(const Game *snap, Game *undo_buf, int *undo_n)
-{
-    if (*undo_n >= UNDO_MAX) {
-        memmove(undo_buf, undo_buf + 1, sizeof undo_buf[0] * (UNDO_MAX - 1));
-        (*undo_n)--;
-    }
-    undo_buf[(*undo_n)++] = *snap;
-}
-
-/* handle movement, break, and undo keys shared by single-player and LAN race */
-static void handle_play_key(Game *g, int k, long now, long *last_move,
-                            Game *undo_buf, int *undo_n)
+/* handle movement and break keys shared by single-player and LAN race */
+static void handle_play_key(Game *g, int k, long now, long *last_move)
 {
     int d = -1;
 
-    if (k == 'z' || k == 'Z' || k == 'u' || k == 'U' || k == K_BACK) {
-        undo_pop(g, undo_buf, undo_n);
-        return;
-    }
     if (k == K_UP || k == 'w' || k == 'W') d = UP;
     else if (k == K_DOWN || k == 's' || k == 'S') d = DOWN;
     else if (k == K_LEFT || k == 'a' || k == 'A') d = LEFT;
     else if (k == K_RIGHT || k == 'd' || k == 'D') d = RIGHT;
     if (d >= 0) {
         if (now - *last_move >= MOVE_GAP_MS) {
-            Game snap = *g;
             if (g->mods.reverse) d = (d + 2) % 4;
-            if (game_move(g, d) == MV_MOVED && g->state == GS_PLAY)
-                undo_push(&snap, undo_buf, undo_n);
+            game_move(g, d);
             *last_move = now;
         }
     } else if (k == ' ' || k == 'b' || k == 'B' || k == K_ENTER) {
-        Game snap = *g;
-        if (game_break(g) && g->state == GS_PLAY)
-            undo_push(&snap, undo_buf, undo_n);
+        game_break(g);
     }
 }
 
+/* Prompt for a filename and save the current game. RETURN 1 if saved. */
+static int do_save_game(Game *g, const char *title)
+{
+    char name[32] = "";
+    if (prompt_text(g, title, "SAVE GAME - FILE NAME", name, 20) && name[0]) {
+        const char *ok[2] = { "GAME SAVED", "BACK TO THE MENU" };
+        const char *bad[2] = { "SAVE FAILED", save_error() };
+        if (save_game(g, name)) {
+            banner_wait(g, title, 2, ok, NULL);
+            return 1;
+        }
+        banner_wait(g, title, 2, bad, NULL);
+    }
+    return 0;
+}
+
 /* pad-friendly pause menu. RETURN -1 to resume, or PL_QUIT / PL_SAVED. */
-static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
+static int pause_menu(Game *g, const char *title)
 {
     int sel = 0;
     long tick = 0;
 
     for (;;) {
-        char rows[11][48];
-        const char *lines[12];
-        int map[11], n = 0, i, k;
-        char undo_lbl[32], snd_lbl[32], col_lbl[36], spd_lbl[32], god_lbl[32];
+        char rows[10][48];
+        const char *lines[11];
+        int map[10], n = 0, i, k;
+        char snd_lbl[32], col_lbl[36], spd_lbl[32], god_lbl[32];
 
         if (plat_interrupted()) exit(0);
-        if (*undo_n > 0) snprintf(undo_lbl, sizeof undo_lbl, "UNDO MOVE (%d)", *undo_n);
-        else snprintf(undo_lbl, sizeof undo_lbl, "UNDO MOVE (none)");
         snprintf(snd_lbl, sizeof snd_lbl, "SOUND: %s", sfx_enabled() ? "ON" : "OFF");
         snprintf(col_lbl, sizeof col_lbl, "COLOUR: %s", crt_theme_name(crt_get_theme()));
         snprintf(spd_lbl, sizeof spd_lbl, "SPEED: %s", settings.easy_speed ? "EASY" : "NORMAL");
@@ -377,10 +354,9 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
 
         lines[n++] = "- PAUSED -";
         {
-            const char *txt[10];
+            const char *txt[9];
             int count = 0;
             txt[count] = "RESUME"; map[count++] = 0;
-            txt[count] = undo_lbl; map[count++] = 1;
             if (!testing) { txt[count] = "SAVE GAME"; map[count++] = 2; }
             txt[count] = spd_lbl; map[count++] = 6;
             txt[count] = snd_lbl; map[count++] = 3;
@@ -402,7 +378,9 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
             draw_frame(g, title, tick++, n, lines);
             while ((k = getkey()) != K_NONE) {
                 if (k == K_ESC || k == 'p' || k == 'P') { sfx_play(SFX_TICK); return -1; }
-                if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + count - 1) % count; sfx_play(SFX_TICK); }
+                if (k == K_CTRL_S && !testing) {
+                    if (do_save_game(g, title)) return PL_SAVED;
+                } else if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + count - 1) % count; sfx_play(SFX_TICK); }
                 else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % count; sfx_play(SFX_TICK); }
                 else if (k == K_LEFT || k == 'a' || k == 'A' ||
                          k == K_RIGHT || k == 'd' || k == 'D') {
@@ -412,22 +390,9 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
                 } else if (k == K_ENTER || k == ' ') {
                     switch (map[sel]) {
                     case 0: sfx_play(SFX_TICK); return -1;
-                    case 1:
-                        if (undo_pop(g, undo_buf, undo_n)) return -1;
+                    case 2:
+                        if (do_save_game(g, title)) return PL_SAVED;
                         break;
-                    case 2: {
-                        char name[32] = "";
-                        if (prompt_text(g, title, "SAVE GAME - FILE NAME", name, 20) && name[0]) {
-                            const char *ok[2] = { "GAME SAVED", "BACK TO THE MENU" };
-                            const char *bad[2] = { "SAVE FAILED", save_error() };
-                            if (save_game(g, name)) {
-                                banner_wait(g, title, 2, ok, NULL);
-                                return PL_SAVED;
-                            }
-                            banner_wait(g, title, 2, bad, NULL);
-                        }
-                        break;
-                    }
                     case 3: toggle_sound(); break;
                     case 4: toggle_theme(); break;
                     case 6: toggle_speed(g); break;
@@ -465,8 +430,7 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
 static int play_level(Game *g, const char *title, const LevelData *ld)
 {
     long last = plat_now(), last_draw = 0, last_move = 0, tick = 0;
-    Game undo_buf[UNDO_MAX];
-    int undo_n = 0, last_low_sec = -1;
+    int last_low_sec = -1;
 
     for (;;) {
         long now, end;
@@ -485,8 +449,12 @@ static int play_level(Game *g, const char *title, const LevelData *ld)
             } else if (k == 'p' || k == 'P') {
                 int pr;
                 sfx_play(SFX_TICK);
-                pr = pause_menu(g, title, undo_buf, &undo_n);
+                pr = pause_menu(g, title);
                 if (pr >= 0) return pr;
+                last = plat_now();
+            } else if (k == K_CTRL_S && !testing) {
+                sfx_play(SFX_TICK);
+                if (do_save_game(g, title)) return PL_SAVED;
                 last = plat_now();
             } else if (k == 'h' || k == 'H') {      /* show full hints & controls pop-up */
                 hints_build_full(&hints, ld);
@@ -498,7 +466,7 @@ static int play_level(Game *g, const char *title, const LevelData *ld)
                 g->score += (g->time_left_ms / 1000) * POINTS_PER_SEC;
                 g->state = GS_WON;
             } else {
-                handle_play_key(g, k, now, &last_move, undo_buf, &undo_n);
+                handle_play_key(g, k, now, &last_move);
             }
         }
 
@@ -841,10 +809,9 @@ void session_versus(NetConn *nc, const LevelData *ld)
 {
     Game games[NET_MAX_PLAYERS];
     Game *me;
-    Game undo_buf[UNDO_MAX];
     int nplayers = nc->nplayers >= 2 && nc->nplayers <= NET_MAX_PLAYERS ? nc->nplayers : 2;
     int my_id = nc->my_id >= 0 && nc->my_id < nplayers ? nc->my_id : 0;
-    int undo_n = 0, i;
+    int i;
     long last, last_draw = 0, last_net = 0, last_move = 0, tick = 0;
     char result_buf[64] = "";
     const char *result_msg = NULL;
@@ -934,7 +901,7 @@ start_race:
                 result_msg = "YOU LEFT THE RACE";
                 goto end_race;
             } else if (me->lives > 0) {
-                handle_play_key(me, k, now, &last_move, undo_buf, &undo_n);
+                handle_play_key(me, k, now, &last_move);
             }
         }
 
@@ -966,7 +933,6 @@ start_race:
                 }
             } else {
                 game_start_level(me, 1, ld, me->lives, 0);
-                undo_n = 0;
             }
         }
 

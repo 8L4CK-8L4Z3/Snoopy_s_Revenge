@@ -694,7 +694,7 @@ static void t_enhancements(void)
         CHECK(settings.theme == 0 && settings.windowed == 0 && settings.sound == 1 &&
               settings.easy_speed == 0 && settings.endless_unlocked == 0 &&
               settings.show_hints == 1);
-        settings.theme = 4;
+        settings.theme = 5;
         settings.windowed = 1;
         settings.sound = 0;
         settings.easy_speed = 1;
@@ -703,7 +703,7 @@ static void t_enhancements(void)
         CHECK(settings_save());
         memset(&settings, 0, sizeof settings);
         settings_load();
-        CHECK(settings.theme == 4 && settings.windowed == 1 && settings.sound == 0 &&
+        CHECK(settings.theme == 5 && settings.windowed == 1 && settings.sound == 0 &&
               settings.easy_speed == 1 && settings.endless_unlocked == 1 &&
               settings.show_hints == 0);
         f = fopen("userdata/settings.txt", "w");

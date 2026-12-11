@@ -22,7 +22,7 @@ void settings_load(void)
     settings.show_hints = 1;
     if (f) {
         while (fscanf(f, "%31s %d", key, &val) == 2) {
-            if (strcmp(key, "theme") == 0 && val >= 0 && val <= 4)
+            if (strcmp(key, "theme") == 0 && val >= 0 && val <= 5)
                 settings.theme = val;
             else if (strcmp(key, "windowed") == 0)
                 settings.windowed = val != 0;

@@ -21,7 +21,7 @@ static const CreditLine CREDITS[] = {
     { 0, "" },
     { 1, "THE TEAM" },
     { 0, "Ilyasse Bourzigui" },
-    { 0, "Yasser Belhou" },
+    { 0, "Yassir Belhou" },
     { 0, "Mohamed El Maimouni" },
     { 0, "Mohamed El Qadi" },
     { 0, "" },

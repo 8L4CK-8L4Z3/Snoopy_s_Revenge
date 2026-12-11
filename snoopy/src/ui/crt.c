@@ -47,7 +47,25 @@ static const unsigned char RAMP_CB[CL_COUNT][6] = {
     {  60,  67,  74,  81, 123, 195 },   /* CL_ICE   pale blue    */
     {  25,  31,  37,  44,  51, 123 }    /* CL_DOOR  cyan         */
 };
-static int theme = 0;                   /* 0 colour, 1 green, 2 amber, 3 white, 4 colour-blind */
+/* light-background vibrant CRT theme (saturated 256-colour inks on white 231) */
+static const unsigned char RAMP_LIGHT[CL_COUNT][6] = {
+    { 114,  77,  41,  35,  34,  28 },   /* CL_TEXT  vivid CRT green  */
+    { 248, 245, 241, 237, 234,  16 },   /* CL_HERO  crisp charcoal   */
+    { 213, 206, 200, 199, 163, 162 },   /* CL_BALL  electric magenta */
+    { 221, 220, 214, 178, 172, 136 },   /* CL_BIRD  sunny gold       */
+    { 215, 209, 208, 202, 166, 166 },   /* CL_BREAK bright orange    */
+    { 216, 179, 173, 166, 130, 130 },   /* CL_CRATE warm copper      */
+    {  81,  45,  39,  38,  31,  30 },   /* CL_ARROW vivid cyan-teal  */
+    { 210, 203, 197, 196, 160, 160 },   /* CL_TRAP  vivid crimson    */
+    { 146, 103,  67,  60,  24,  23 },   /* CL_WALL  cobalt steel     */
+    { 183, 177, 135, 129,  93,  92 },   /* CL_BLINK vivid purple     */
+    { 114,  77,  41,  35,  34,  28 },   /* CL_FRAME vivid CRT green  */
+    { 254, 252, 250, 151, 108,  65 },   /* CL_FLOOR soft mint-grey   */
+    { 220, 214, 208, 202, 196, 160 },   /* CL_BOOM  fiery orange-red */
+    { 159, 117,  75,  39,  33,  27 },   /* CL_ICE   bright azure     */
+    { 120,  84,  48,  42,  36,  29 }    /* CL_DOOR  vivid jade       */
+};
+static int theme = 0;                   /* 0 colour, 1 green, 2 amber, 3 white, 4 colour-blind, 5 light */
 static int pen = CL_TEXT;
 static long ticks = 0;
 static int wobble = 0;
@@ -104,19 +122,23 @@ void scr_box(Screen *s, int y, int x, int w, int h, int lv)
         }
 }
 
-void crt_set_theme(int t) { theme = t < 0 || t > 4 ? 0 : t; }
+void crt_set_theme(int t)
+{
+    theme = t < 0 || t > 5 ? 0 : t;
+    cv_bg(theme == 5 ? 231 : -1);
+}
 int crt_get_theme(void) { return theme; }
 const char *crt_theme_name(int t)
 {
-    static const char *names[5] = { "COLOUR PALETTE", "GREEN PHOSPHOR",
+    static const char *names[6] = { "COLOUR PALETTE", "GREEN PHOSPHOR",
                                     "AMBER PHOSPHOR", "WHITE PHOSPHOR",
-                                    "COLOUR-BLIND" };
-    return names[t < 0 || t > 4 ? 0 : t];
+                                    "COLOUR-BLIND",   "LIGHT THEME" };
+    return names[t < 0 || t > 5 ? 0 : t];
 }
 
 int scr_pen(int cls) { int old = pen; pen = cls; return old; }
 
-void crt_next_phosphor(void) { theme = (theme + 1) % 5; }
+void crt_next_phosphor(void) { crt_set_theme((theme + 1) % 6); }
 
 /* Map colour class cls and brightness lv (0..5) to an xterm-256 index for the active theme. */
 static int crt_color_cl(int cls, int lv)
@@ -125,10 +147,16 @@ static int crt_color_cl(int cls, int lv)
     lv = lv < 0 ? 0 : lv > 5 ? 5 : lv;
     if (theme == 0) return RAMP[c][lv];
     if (theme == 4) return RAMP_CB[c][lv];
+    if (theme == 5) return RAMP_LIGHT[c][lv];
     return PHOS[theme - 1][lv];
 }
 
-int crt_color(int lv) { return PHOS[(theme >= 1 && theme <= 3) ? theme - 1 : 0][lv < 0 ? 0 : lv > 5 ? 5 : lv]; }
+int crt_color(int lv)
+{
+    lv = lv < 0 ? 0 : lv > 5 ? 5 : lv;
+    if (theme == 5) return RAMP_LIGHT[CL_TEXT][lv];
+    return PHOS[(theme >= 1 && theme <= 3) ? theme - 1 : 0][lv];
+}
 void crt_reset(void) { memset(glow, 0, sizeof glow); }
 void crt_wobble(int strength) { wobble = strength; }
 
