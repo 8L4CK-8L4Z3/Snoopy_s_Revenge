@@ -3,13 +3,22 @@ snoopy/build/
 snoopy/snoopy
 snoopy/snoopy.exe
 tools/solve_bin
+tools/solve_bin.exe
 tools/test_bin
+tools/test_bin.exe
 tools/test_extra_bin
+tools/test_extra_bin.exe
 
 # Runtime user data & temporary test directories
-snoopy/userdata/
-snoopy/shared/
+userdata/
+shared/
 snoopy/_testwork/
 *.sav
 __pycache__/
 *.pyc
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+*.swp
+*~
