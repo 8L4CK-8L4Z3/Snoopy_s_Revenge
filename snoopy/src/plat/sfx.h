@@ -2,7 +2,7 @@
  * sfx.h - simple sound effects, no music.
  * The sounds are small WAV files in sounds/ (made by tools/make_sounds.py).
  * They are played with what the system already has, so nothing is linked:
- *   Windows : winmm PlaySound (loaded when the game starts)
+ *   Windows : winmm waveOut mixer (loaded when the game starts)
  *   macOS   : afplay
  *   Linux   : paplay, pw-play, aplay or play (the first one found)
  * Without a player or without the files the game stays silent (the terminal

@@ -434,10 +434,11 @@ static int play_level(Game *g, const char *title, const LevelData *ld)
 
     for (;;) {
         long now, end;
-        int k;
+        int k, acted = 0;
 
         if (plat_interrupted()) exit(0);
         while ((k = getkey()) != K_NONE) {
+            acted = 1;
             now = plat_now();
             if (k == 'c' || k == 'C') toggle_theme();
             else if (k == K_ESC) {
@@ -493,9 +494,12 @@ static int play_level(Game *g, const char *title, const LevelData *ld)
             }
             return g->state == GS_WON ? PL_WON : PL_LOST;
         }
-        if (now - last_draw >= UI_TICK) {
-            draw_frame(g, title, tick++, 0, NULL);
-            last_draw = now;
+        if (acted || now - last_draw >= UI_TICK) {
+            if (now - last_draw >= UI_TICK) {
+                tick++;
+                last_draw = now;
+            }
+            draw_frame(g, title, tick, 0, NULL);
         }
         plat_sleep(5);
     }

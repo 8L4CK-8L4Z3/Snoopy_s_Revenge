@@ -7,6 +7,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 #include <errno.h>
 #include <signal.h>
 #include <time.h>
@@ -45,9 +46,14 @@ static long kb_next_rep = 0;
 static int using_pad = 0;               /* 1 if last input came from gamepad */
 
 #ifdef _WIN32
+typedef UINT (WINAPI *TimePeriodFn)(UINT);
 static HANDLE hOut, hIn;
 static DWORD oldMode;
 static COORD orig_buffer;
+static TimePeriodFn win_time_end = NULL;
+static int win_timer_on = 0;
+static LARGE_INTEGER qpc_freq;
+static int qpc_inited = 0;
 #else
 static struct termios oldTerm;
 static int haveTerm = 0;
@@ -141,6 +147,16 @@ void plat_sleep(int ms)
 long plat_now(void)
 {
 #ifdef _WIN32
+    LARGE_INTEGER now;
+    if (!qpc_inited) {
+        QueryPerformanceFrequency(&qpc_freq);
+        qpc_inited = 1;
+    }
+    if (qpc_freq.QuadPart > 0 && QueryPerformanceCounter(&now)) {
+        LONGLONG s = now.QuadPart / qpc_freq.QuadPart;
+        LONGLONG r = now.QuadPart % qpc_freq.QuadPart;
+        return (long)(s * 1000LL + (r * 1000LL) / qpc_freq.QuadPart);
+    }
     return (long)GetTickCount();
 #else
     struct timespec ts;
@@ -335,6 +351,10 @@ static void restore_terminal(void)
 #endif
     }
 #ifdef _WIN32
+    if (win_timer_on && win_time_end) {
+        win_time_end(1);
+        win_timer_on = 0;
+    }
     SetConsoleMode(hOut, oldMode);
 #else
     if (haveTerm) tcsetattr(STDIN_FILENO, TCSANOW, &oldTerm);
@@ -352,6 +372,15 @@ void plat_init(int want_cols, int want_rows)
     GetConsoleMode(hOut, &oldMode);
     /* 0x0001 = processed output, 0x0004 = ANSI escape support */
     SetConsoleMode(hOut, oldMode | 0x0001 | 0x0004);
+    {
+        HMODULE mm = LoadLibraryA("winmm.dll");
+        FARPROC p_begin = mm ? GetProcAddress(mm, "timeBeginPeriod") : NULL;
+        FARPROC p_end = mm ? GetProcAddress(mm, "timeEndPeriod") : NULL;
+        TimePeriodFn win_time_begin = NULL;
+        if (p_begin) memcpy(&win_time_begin, &p_begin, sizeof p_begin);
+        if (p_end) memcpy(&win_time_end, &p_end, sizeof p_end);
+        if (win_time_begin && win_time_begin(1) == 0) win_timer_on = 1;
+    }
 #else
     if (tcgetattr(STDIN_FILENO, &oldTerm) == 0) {
         struct termios t = oldTerm;
@@ -387,6 +416,19 @@ int plat_interrupted(void) { return interrupted; }
 
 void plat_write(const char *buf, size_t n)
 {
+#ifdef _WIN32
+    if (hOut && hOut != INVALID_HANDLE_VALUE) {
+        size_t off = 0;
+        while (off < n) {
+            DWORD written = 0;
+            if (!WriteFile(hOut, buf + off, (DWORD)(n - off), &written, NULL) ||
+                written == 0)
+                break;
+            off += (size_t)written;
+        }
+        if (off == n) return;
+    }
+#endif
     fwrite(buf, 1, n, stdout);
     fflush(stdout);
 }

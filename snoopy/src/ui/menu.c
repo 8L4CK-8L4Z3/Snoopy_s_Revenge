@@ -308,8 +308,8 @@ static void show_settings(void)
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (k == K_ESC || plat_interrupted()) { settings_save(); return; }
-            if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + 5) % 6; sfx_play(SFX_TICK); }
-            else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % 6; sfx_play(SFX_TICK); }
+            if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + 5) % 6; sfx_play(SFX_TICK); break; }
+            else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % 6; sfx_play(SFX_TICK); break; }
             else if (k == K_LEFT || k == 'a' || k == 'A' ||
                      k == K_RIGHT || k == 'd' || k == 'D' || k == K_ENTER || k == ' ') {
                 int dir = (k == K_LEFT || k == 'a' || k == 'A') ? 5 : 1;
@@ -334,6 +334,7 @@ static void show_settings(void)
                     sfx_play(SFX_SELECT);
                 }
                 settings_save();
+                break;
             }
             plat_sleep(UI_STEP);
         }
@@ -489,8 +490,8 @@ static int pick(const char *head, const char *const *items,
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (plat_interrupted()) return top ? n - 1 : -1;
-            if (k == K_UP || k == 'w' || k == 'W') { *sel = (*sel + n - 1) % n; sfx_play(SFX_TICK); }
-            else if (k == K_DOWN || k == 's' || k == 'S') { *sel = (*sel + 1) % n; sfx_play(SFX_TICK); }
+            if (k == K_UP || k == 'w' || k == 'W') { *sel = (*sel + n - 1) % n; sfx_play(SFX_TICK); break; }
+            else if (k == K_DOWN || k == 's' || k == 'S') { *sel = (*sel + 1) % n; sfx_play(SFX_TICK); break; }
             else if (k >= '1' && k < '1' + n) { sfx_play(SFX_SELECT); return k - '1'; }
             else if (k == K_ENTER || k == ' ') { sfx_play(SFX_SELECT); return *sel; }
             else if (k == 'q' || k == 'Q') return top ? n - 1 : -1;
@@ -499,6 +500,7 @@ static int pick(const char *head, const char *const *items,
                 crt_next_phosphor();
                 settings.theme = crt_get_theme();
                 settings_save();
+                break;
             }
             plat_sleep(UI_STEP);
         }
