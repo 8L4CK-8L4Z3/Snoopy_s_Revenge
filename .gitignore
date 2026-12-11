@@ -1,0 +1,15 @@
+# Build artifacts & binaries
+snoopy/build/
+snoopy/snoopy
+snoopy/snoopy.exe
+tools/solve_bin
+tools/test_bin
+tools/test_extra_bin
+
+# Runtime user data & temporary test directories
+snoopy/userdata/
+snoopy/shared/
+snoopy/_testwork/
+*.sav
+__pycache__/
+*.pyc
