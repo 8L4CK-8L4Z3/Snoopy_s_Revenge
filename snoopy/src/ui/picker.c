@@ -61,27 +61,28 @@ int picker_key(Picker *p, int k, char *buf, int max)
         p->first = 0;
         return 0;
     }
-    if (k == K_UP) {
+    if (k == K_UP && plat_using_pad()) {
         p->row = (p->row + 3) % 4;
         if (p->col >= row_len(p, p->row)) p->col = row_len(p, p->row) - 1;
         return 0;
     }
-    if (k == K_DOWN) {
+    if (k == K_DOWN && plat_using_pad()) {
         p->row = (p->row + 1) % 4;
         if (p->col >= row_len(p, p->row)) p->col = row_len(p, p->row) - 1;
         return 0;
     }
-    if (k == K_LEFT) {
+    if (k == K_LEFT && plat_using_pad()) {
         int n = row_len(p, p->row);
         p->col = (p->col + n - 1) % n;
         return 0;
     }
-    if (k == K_RIGHT) {
+    if (k == K_RIGHT && plat_using_pad()) {
         int n = row_len(p, p->row);
         p->col = (p->col + 1) % n;
         return 0;
     }
     if (k == K_ENTER) {
+        if (!plat_using_pad()) return 1;
         if (p->row < 3) {
             append_ch(p, row_char(p, p->row, p->col), buf, max);
             return 0;
@@ -107,7 +108,8 @@ int picker_key(Picker *p, int k, char *buf, int max)
 
 void picker_draw(const Picker *p, Screen *s, const char *head, const char *buf, long tick)
 {
-    int w = 48, h = 14;
+    int pad = plat_using_pad();
+    int w = 48, h = pad ? 14 : 8;
     int x = (s->w - w) / 2, y = (s->h - h) / 2;
     int r, c, gx, len = (int)strlen(buf);
     char shown[48];
@@ -128,6 +130,11 @@ void picker_draw(const Picker *p, Screen *s, const char *head, const char *buf, 
     else
         snprintf(shown, sizeof shown, "> %s%s", buf, (tick / 6) % 2 ? " " : "_");
     scr_text(s, y + 3, x + 4, 5, shown);
+
+    if (!pad) {
+        scr_center(s, y + 5, 2, "TYPE text   ENTER ok   ESC back");
+        return;
+    }
 
     gx = x + (w - 37) / 2;
     for (r = 0; r < 3; r++) {
@@ -160,14 +167,10 @@ void picker_draw(const Picker *p, Screen *s, const char *head, const char *buf, 
     if (p->row < 3) {
         char hint[48];
         char ch = row_char(p, p->row, p->col);
-        snprintf(hint, sizeof hint,
-                 plat_using_pad() ? "A adds '%c'  move to [OK] to submit"
-                                  : "ENTER adds '%c'  move to [OK] to submit",
+        snprintf(hint, sizeof hint, "A adds '%c'  move to [OK] to submit",
                  ch == ' ' ? '_' : ch);
         scr_center(s, y + 11, 2, hint);
     } else {
-        scr_center(s, y + 11, 2,
-                   plat_using_pad() ? "D-pad move  A ok  B back"
-                                    : "TYPE or Arrows  ENTER ok  ESC back");
+        scr_center(s, y + 11, 2, "D-pad move  A ok  B back");
     }
 }
