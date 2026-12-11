@@ -284,7 +284,7 @@
 % =====================================================
 \pagenumbering{roman}
 \chapter*{Résumé}
-\addcontentsline{toc}{chapter}{Résumé / Abstract}
+\addcontentsline{toc}{chapter}{Résumé}
 
 Ce rapport présente la conception, l'implémentation et la validation du projet «~La revanche de Snoopy~», un jeu de réflexion en mode console entièrement développé en langage C (norme C99) sans dépendance graphique externe. Inspiré de \textit{Snoopy's Magic Show}, le jeu met en œuvre l'intégralité des mécaniques du cahier des charges : matrice $10\times 20$ chargée depuis des fichiers texte, déplacements non bloquants en quatre directions, balle diagonale rebondissante, six types de blocs de base, chronomètre de 120~secondes, gestion des vies, score cumulé, mots de passe, pause et sauvegarde.
 
@@ -293,12 +293,9 @@ Le projet s'appuie sur une architecture modulaire en trois couches (\texttt{core
 \vspace{4pt}
 \noindent\textbf{Mots-clés :} Langage C99, architecture modulaire, jeu de réflexion console, moteur temps réel, solveur A*, tests unitaires, portabilité POSIX/Win32.
 
-\vspace{14pt}
-{\color{black!25}\rule{\linewidth}{0.5pt}}
-\vspace{10pt}
-
-{\Large\bfseries\color{ensetblue}Abstract\par}
-\vspace{6pt}
+\clearpage
+\chapter*{Abstract}
+\addcontentsline{toc}{chapter}{Abstract}
 
 This report details the design, implementation, and verification of \textit{Snoopy's Revenge}, a terminal-based puzzle game written in portable ISO C99 with no external graphics libraries. Building on all core requirements (text-driven $10\times 20$ boards, non-blocking cardinal movement, diagonal bouncing balls, six fundamental block types, 120-second countdown, lives, cumulative scoring, passwords, pause, and text saves), the software enforces a strict three-layer architecture (\texttt{core}, \texttt{plat}, \texttt{ui}) that decouples pure game logic from rendering and OS drivers. All 26 levels are proven solvable by an integrated A* solver, validated by 1,111 automated checks with zero failures, and complemented by an interactive level editor, Endless Mode, 2--4 player TCP LAN racing, and adaptive keyboard/controller input.
 

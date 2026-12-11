@@ -41,7 +41,8 @@ enum {
 static volatile sig_atomic_t interrupted = 0;
 static int resized_by_us = 0, orig_cols = 0, orig_rows = 0;
 static int kb_held = 0, kb_cur = 0;     /* held movement keys, repeating one */
-static long kb_next_rep = 0;
+static int kb_dup = 0;                  /* suppressed synthetic-burst direction bits */
+static long kb_next_rep = 0, kb_dup_ms = 0;
 static int using_pad = 0;               /* 1 if last input came from gamepad */
 
 #ifdef _WIN32
@@ -318,6 +319,7 @@ static void restore_terminal(void)
 {
 #ifndef _WIN32
     if (kitty_kb) printf("\x1b[<u\x1b[?1004l");
+    if (haveTerm) printf("\x1b[?1006l\x1b[?1000l\x1b[?1007r");
 #endif
     printf("\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l");
     fflush(stdout);
@@ -365,7 +367,12 @@ void plat_init(int want_cols, int want_rows)
     printf("\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J");
     fflush(stdout);
 #ifndef _WIN32
-    if (haveTerm) probe_kitty_kb();
+    if (haveTerm) {
+        /* disable alt-scroll wheel->arrow synthesis; route mouse as SGR so we can ignore it */
+        printf("\x1b[?1007s\x1b[?1007l\x1b[?1000h\x1b[?1006h");
+        fflush(stdout);
+        probe_kitty_kb();
+    }
 #endif
     pad_init();                                 /* controller, if one is plugged in */
     using_pad = pad_connected();
@@ -490,15 +497,40 @@ static int plat_key_kb(void)
                     continue;
                 }
                 if (n == 0 && b == 'I') continue;   /* focus in */
+                if (seq[0] == '<' && (b == 'M' || b == 'm')) continue; /* ignore SGR mouse / wheel */
+                if (n == 0 && b == 'M') {                              /* ignore legacy X10 mouse */
+                    (void)read_byte(25);
+                    (void)read_byte(25);
+                    (void)read_byte(25);
+                    continue;
+                }
                 if (b == 'A' || b == 'B' || b == 'C' || b == 'D') {
                     int arrow = b == 'A' ? K_UP : b == 'B' ? K_DOWN
                               : b == 'C' ? K_RIGHT : K_LEFT;
                     if (kitty_kb) {
                         int p0, mod, ev, txt, bit = kb_dir_bit(arrow);
+                        long now = plat_now();
                         parse_kitty_params(seq, &p0, &mod, &ev, &txt);
-                        if (ev == 3) { kb_on_release(bit, plat_now()); continue; }
+                        if (ev == 3) {
+                            kb_dup &= ~bit;
+                            kb_on_release(bit, now);
+                            continue;
+                        }
                         if (ev == 2) continue;  /* our timer handles repeats */
-                        kb_on_press(bit, plat_now());
+                        if (kb_held & bit) {
+                            /* Duplicate press without release: synthetic burst (e.g. scroll wheel),
+                               not a held physical key — clear stuck hold state and suppress burst. */
+                            kb_on_release(bit, now);
+                            kb_dup |= bit;
+                            kb_dup_ms = now;
+                            return arrow;
+                        }
+                        if ((kb_dup & bit) && now - kb_dup_ms < 300) {
+                            kb_dup_ms = now;
+                            return arrow;
+                        }
+                        kb_dup &= ~bit;
+                        kb_on_press(bit, now);
                     }
                     return arrow;
                 }
