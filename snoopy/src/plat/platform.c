@@ -41,8 +41,7 @@ enum {
 static volatile sig_atomic_t interrupted = 0;
 static int resized_by_us = 0, orig_cols = 0, orig_rows = 0;
 static int kb_held = 0, kb_cur = 0;     /* held movement keys, repeating one */
-static int kb_dup = 0;                  /* suppressed synthetic-burst direction bits */
-static long kb_next_rep = 0, kb_dup_ms = 0;
+static long kb_next_rep = 0;
 static int using_pad = 0;               /* 1 if last input came from gamepad */
 
 #ifdef _WIN32
@@ -53,8 +52,11 @@ static COORD orig_buffer;
 static struct termios oldTerm;
 static int haveTerm = 0;
 static int kitty_kb = 0;        /* 1 if terminal supports Kitty keyboard protocol */
+static int kb_dup = 0;          /* suppressed synthetic-burst direction bits */
+static long kb_dup_ms = 0;
 #endif
 
+#ifndef _WIN32
 /* Map a movement key code (arrows or WASD) to its KB_* bit, or 0. */
 static int kb_dir_bit(int k)
 {
@@ -70,6 +72,7 @@ static int kb_dir_bit(int k)
     default: return 0;
     }
 }
+#endif
 
 /* Convert a KB_* bit back to its key code. */
 static int kb_bit_key(int bit)

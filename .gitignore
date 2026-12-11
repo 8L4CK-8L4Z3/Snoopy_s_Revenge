@@ -1,7 +1,5 @@
 # Build artifacts & binaries
 snoopy/build/
-snoopy/snoopy
-snoopy/snoopy.exe
 tools/solve_bin
 tools/solve_bin.exe
 tools/test_bin
