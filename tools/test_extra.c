@@ -496,7 +496,7 @@ static void t_enhancements(void)
     }
     hints_build_full(&h, &pack[0]);
     CHECK(has_hint(&h, "KEYBOARD (PLAY)") && has_hint(&h, "KEYBOARD (MENU)") &&
-          has_hint(&h, "CONTROLLER") && has_hint(&h, "SNOOPY") &&
+          !has_hint(&h, "CONTROLLER") && has_hint(&h, "SNOOPY") &&
           has_hint(&h, "BIRD"));
     hints_seen_reset();
 

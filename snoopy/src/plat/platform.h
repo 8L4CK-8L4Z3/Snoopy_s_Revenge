@@ -27,6 +27,9 @@ long plat_now(void);
 /* RETURN the next key code (see enum above) or K_NONE. Never blocks. */
 int plat_key(void);
 
+/* RETURN 1 if the most recent input came from a controller, 0 for keyboard. */
+int plat_using_pad(void);
+
 /* RETURN 1 once Ctrl+C has been pressed. */
 int plat_interrupted(void);
 

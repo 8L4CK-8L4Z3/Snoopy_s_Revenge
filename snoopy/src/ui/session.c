@@ -118,10 +118,10 @@ static void show_hints_popup(const Game *g, const char *title, int manual)
                 hints_toggle(&hints);
                 if (!hints.open) return;
                 sfx_play(SFX_HINT);
-            } else if (k == K_LEFT) {
+            } else if (k == K_LEFT || k == 'a' || k == 'A') {
                 hints_prev_page(&hints);
                 sfx_play(SFX_HINT);
-            } else if (k == 'n' || k == 'N' || k == K_TAB || k == K_RIGHT) {
+            } else if (k == 'n' || k == 'N' || k == K_TAB || k == K_RIGHT || k == 'd' || k == 'D') {
                 hints_next_page(&hints);
                 sfx_play(SFX_HINT);
             }
@@ -396,13 +396,16 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
                 snprintf(rows[i], sizeof rows[i], "%s %-26s", i == sel ? ">>" : "  ", txt[i]);
                 lines[n++] = rows[i];
             }
-            lines[n++] = "D-pad/Arrows choose  A/ENTER ok  B/START resume";
+            lines[n++] = plat_using_pad()
+                             ? "D-pad choose  A ok  B/START resume"
+                             : "WASD/Arrows choose  ENTER ok  ESC/P resume";
             draw_frame(g, title, tick++, n, lines);
             while ((k = getkey()) != K_NONE) {
                 if (k == K_ESC || k == 'p' || k == 'P') { sfx_play(SFX_TICK); return -1; }
-                if (k == K_UP) { sel = (sel + count - 1) % count; sfx_play(SFX_TICK); }
-                else if (k == K_DOWN) { sel = (sel + 1) % count; sfx_play(SFX_TICK); }
-                else if (k == K_LEFT || k == K_RIGHT) {
+                if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + count - 1) % count; sfx_play(SFX_TICK); }
+                else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % count; sfx_play(SFX_TICK); }
+                else if (k == K_LEFT || k == 'a' || k == 'A' ||
+                         k == K_RIGHT || k == 'd' || k == 'D') {
                     if (map[sel] == 3) toggle_sound();
                     else if (map[sel] == 4) toggle_theme();
                     else if (map[sel] == 6) toggle_speed(g);
@@ -444,7 +447,9 @@ static int pause_menu(Game *g, const char *title, Game *undo_buf, int *undo_n)
                         sfx_play(SFX_WIN);
                         return PL_WIN_ALL;
                     case 5: {
-                        const char *ql[2] = { "QUIT TO THE MENU?", "Y / A = yes     N / B = no" };
+                        const char *ql[2];
+                        ql[0] = "QUIT TO THE MENU?";
+                        ql[1] = plat_using_pad() ? "A = yes     B = no" : "Y = yes     N = no";
                         if (banner_wait(g, title, 2, ql, "yn") == 'y') return PL_QUIT;
                         break;
                     }
@@ -472,7 +477,9 @@ static int play_level(Game *g, const char *title, const LevelData *ld)
             now = plat_now();
             if (k == 'c' || k == 'C') toggle_theme();
             else if (k == K_ESC) {
-                const char *lines[2] = { "QUIT TO THE MENU?", "Y / A = yes     N / B = no" };
+                const char *lines[2];
+                lines[0] = "QUIT TO THE MENU?";
+                lines[1] = plat_using_pad() ? "A = yes     B = no" : "Y = yes     N = no";
                 if (banner_wait(g, title, 2, lines, "yn") == 'y') return PL_QUIT;
                 last = plat_now();
             } else if (k == 'p' || k == 'P') {
@@ -568,7 +575,7 @@ static void run(Game *g, int resumed)
             snprintf(l5, sizeof l5, "BEST TIME: %ld.%lds", best_ms / 1000, (best_ms % 1000) / 100);
             splash[ns++] = l5;
         }
-        splash[ns++] = "PRESS ENTER / A";
+        splash[ns++] = plat_using_pad() ? "PRESS A" : "PRESS ENTER";
         banner_wait(g, ld.title, ns, splash, NULL);
 
         hints_auto_open(g, ld.title);
@@ -597,7 +604,9 @@ static void run(Game *g, int resumed)
                 snprintf(s2, sizeof s2, "LEVEL %d FASTEST CLEAR", g->level);
                 won[nw++] = s2;
             }
-            won[nw++] = g->level < total ? "ENTER / A: next level" : "ENTER / A: finish";
+            won[nw++] = g->level < total
+                            ? (plat_using_pad() ? "A: next level" : "ENTER: next level")
+                            : (plat_using_pad() ? "A: finish" : "ENTER: finish");
             banner_wait(g, ld.title, nw, won, NULL);
             if (g->level >= total) {
                 const char *end[2] = { "THE BIRDS ARE SAFE", "YOU WIN!" };
@@ -616,7 +625,8 @@ static void run(Game *g, int resumed)
                 record_score(g, ld.title);
                 break;
             } else {
-                show_life_lost(g, ld.title, g->lives, "ENTER / A: try again");
+                show_life_lost(g, ld.title, g->lives,
+                               plat_using_pad() ? "A: try again" : "ENTER: try again");
             }
         }
     }
@@ -652,8 +662,10 @@ int session_test(int n, const LevelData *ld)
     force_full = testing = 1;
     crt_reset();
     while (lives > 0) {
-        const char *intro[2] = { "TEST PLAY", "ENTER / A: start" };
+        const char *intro[2];
         int r;
+        intro[0] = "TEST PLAY";
+        intro[1] = plat_using_pad() ? "A: start" : "ENTER: start";
         game_start_level(&g, n, ld, lives, 0);
         apply_easy_speed(&g);
         hints_build_seen(&hints, ld);
@@ -682,7 +694,7 @@ void session_play_one(const LevelData *ld)
 
         intro[0] = "A FRIEND'S LEVEL";
         intro[1] = ld->title;
-        intro[2] = "PRESS ENTER / A";
+        intro[2] = plat_using_pad() ? "PRESS A" : "PRESS ENTER";
         game_start_level(&g, n, ld, lives, 0);
         apply_easy_speed(&g);
         hints_build_seen(&hints, ld);
@@ -696,7 +708,7 @@ void session_play_one(const LevelData *ld)
             snprintf(s1, sizeof s1, "SCORE %ld", g.score);
             won[0] = "LEVEL COMPLETE!";
             won[1] = s1;
-            won[2] = "ENTER / A: back to the menu";
+            won[2] = plat_using_pad() ? "A: back to the menu" : "ENTER: back to the menu";
             banner_wait(&g, ld->title, 3, won, NULL);
             break;
         }
@@ -705,7 +717,8 @@ void session_play_one(const LevelData *ld)
             sfx_play(SFX_OVER);
             banner_wait(&g, ld->title, 2, over, NULL);
         } else {
-            show_life_lost(&g, ld->title, lives, "ENTER / A: try again");
+            show_life_lost(&g, ld->title, lives,
+                           plat_using_pad() ? "A: try again" : "ENTER: try again");
         }
     }
     testing = 0;
@@ -761,7 +774,8 @@ void session_endless(void)
         }
         format_mods(&ld.mods, l3, sizeof l3, 1);
         if (l3[0]) splash[ns++] = l3;
-        splash[ns++] = "PRESS ENTER/A  (H/X in-game for hints)";
+        splash[ns++] = plat_using_pad() ? "PRESS A  (X in-game for hints)"
+                                        : "PRESS ENTER  (H in-game for hints)";
         banner_wait(&g, ld.title, ns, splash, NULL);
 
         r = play_level(&g, ld.title, &ld);
@@ -781,7 +795,7 @@ void session_endless(void)
             snprintf(s1, sizeof s1, "WAVE %d CLEAR!   SCORE %ld", wave, score);
             won[nw++] = rec ? "NEW ENDLESS RECORD!" : "WAVE COMPLETE!";
             won[nw++] = s1;
-            won[nw++] = "ENTER / A: next wave";
+            won[nw++] = plat_using_pad() ? "A: next wave" : "ENTER: next wave";
             banner_wait(&g, ld.title, nw, won, NULL);
             wave++;
         } else {
@@ -793,12 +807,13 @@ void session_endless(void)
                 snprintf(s1, sizeof s1, "REACHED WAVE %d   SCORE %ld", wave, score);
                 over[0] = "ENDLESS GAME OVER";
                 over[1] = s1;
-                over[2] = "ENTER / A: back to menu";
+                over[2] = plat_using_pad() ? "A: back to menu" : "ENTER: back to menu";
                 sfx_play(SFX_OVER);
                 banner_wait(&g, ld.title, 3, over, NULL);
                 break;
             } else {
-                show_life_lost(&g, ld.title, lives, "ENTER / A: retry wave");
+                show_life_lost(&g, ld.title, lives,
+                               plat_using_pad() ? "A: retry wave" : "ENTER: retry wave");
             }
         }
     }
@@ -852,9 +867,10 @@ void session_versus(NetConn *nc, const LevelData *ld)
         intro[0] = hdr;
         intro[1] = ld->title;
         intro[2] = "FIRST TO RESCUE 4 BIRDS WINS!";
-        intro[3] = "PRESS ENTER/A TO READY UP (ESC/B CANCEL)";
+        intro[3] = plat_using_pad() ? "PRESS A TO READY UP (B CANCEL)"
+                                    : "PRESS ENTER TO READY UP (ESC CANCEL)";
         wait_msg[0] = "READY!";
-        wait_msg[2] = "ESC / B cancel";
+        wait_msg[2] = plat_using_pad() ? "B cancel" : "ESC cancel";
 
         for (;;) {
             NetSnap snaps[8];
@@ -1002,7 +1018,7 @@ end_race:
     if (result_msg) {
         const char *end[2];
         end[0] = result_msg;
-        end[1] = "PRESS ENTER / A";
+        end[1] = plat_using_pad() ? "PRESS A" : "PRESS ENTER";
         for (;;) {
             int k;
             if (plat_interrupted()) break;

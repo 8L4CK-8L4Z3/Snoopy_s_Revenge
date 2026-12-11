@@ -160,10 +160,14 @@ void picker_draw(const Picker *p, Screen *s, const char *head, const char *buf, 
     if (p->row < 3) {
         char hint[48];
         char ch = row_char(p, p->row, p->col);
-        snprintf(hint, sizeof hint, "A/ENTER adds '%c'  move to [OK] to submit",
+        snprintf(hint, sizeof hint,
+                 plat_using_pad() ? "A adds '%c'  move to [OK] to submit"
+                                  : "ENTER adds '%c'  move to [OK] to submit",
                  ch == ' ' ? '_' : ch);
         scr_center(s, y + 11, 2, hint);
     } else {
-        scr_center(s, y + 11, 2, "TYPE or D-pad/Arrows  A/ENTER ok  B/ESC back");
+        scr_center(s, y + 11, 2,
+                   plat_using_pad() ? "D-pad move  A ok  B back"
+                                    : "TYPE or Arrows  ENTER ok  ESC back");
     }
 }

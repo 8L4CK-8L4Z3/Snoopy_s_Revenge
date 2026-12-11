@@ -15,7 +15,6 @@
 
 #ifdef _WIN32
   #include <windows.h>
-  #include <conio.h>
   #include <direct.h>
 #else
   #include <unistd.h>
@@ -25,17 +24,103 @@
   #include <sys/stat.h>
 #endif
 
+#define KB_FIRST_MS  220        /* held movement key repeats after this... */
+#define KB_REPEAT_MS  90        /* ...then at this pace (game: 80 ms gap)  */
+
+enum {
+    KB_UP    = 1 << 0,
+    KB_DOWN  = 1 << 1,
+    KB_LEFT  = 1 << 2,
+    KB_RIGHT = 1 << 3,
+    KB_W     = 1 << 4,
+    KB_S     = 1 << 5,
+    KB_A     = 1 << 6,
+    KB_D     = 1 << 7
+};
+
 static volatile sig_atomic_t interrupted = 0;
 static int resized_by_us = 0, orig_cols = 0, orig_rows = 0;
+static int kb_held = 0, kb_cur = 0;     /* held movement keys, repeating one */
+static long kb_next_rep = 0;
+static int using_pad = 0;               /* 1 if last input came from gamepad */
 
 #ifdef _WIN32
-static HANDLE hOut;
+static HANDLE hOut, hIn;
 static DWORD oldMode;
 static COORD orig_buffer;
 #else
 static struct termios oldTerm;
 static int haveTerm = 0;
+static int kitty_kb = 0;        /* 1 if terminal supports Kitty keyboard protocol */
 #endif
+
+/* Map a movement key code (arrows or WASD) to its KB_* bit, or 0. */
+static int kb_dir_bit(int k)
+{
+    switch (k) {
+    case K_UP:    return KB_UP;
+    case K_DOWN:  return KB_DOWN;
+    case K_LEFT:  return KB_LEFT;
+    case K_RIGHT: return KB_RIGHT;
+    case 'w': case 'W': return KB_W;
+    case 's': case 'S': return KB_S;
+    case 'a': case 'A': return KB_A;
+    case 'd': case 'D': return KB_D;
+    default: return 0;
+    }
+}
+
+/* Convert a KB_* bit back to its key code. */
+static int kb_bit_key(int bit)
+{
+    switch (bit) {
+    case KB_UP:    return K_UP;
+    case KB_DOWN:  return K_DOWN;
+    case KB_LEFT:  return K_LEFT;
+    case KB_RIGHT: return K_RIGHT;
+    case KB_W:     return 'w';
+    case KB_S:     return 's';
+    case KB_A:     return 'a';
+    case KB_D:     return 'd';
+    default: return K_NONE;
+    }
+}
+
+/* Record a movement key press: make it the active repeating direction. */
+static void kb_on_press(int bit, long now)
+{
+    if (!bit) return;
+    kb_held |= bit;
+    kb_cur = bit;
+    kb_next_rep = now + KB_FIRST_MS;
+}
+
+/* Record a movement key release: fall back to any other still-held direction. */
+static void kb_on_release(int bit, long now)
+{
+    int b;
+    if (!bit) return;
+    kb_held &= ~bit;
+    if (kb_cur == bit) {
+        kb_cur = 0;
+        for (b = KB_UP; b <= KB_D; b <<= 1)
+            if (kb_held & b) { kb_cur = b; break; }
+        if (kb_cur) kb_next_rep = now + KB_REPEAT_MS;
+    }
+}
+
+/* Emit a synthetic repeat for the active held movement key when due. */
+static int kb_repeat_key(void)
+{
+    long now;
+    if (!kb_cur) return K_NONE;
+    now = plat_now();
+    if (now >= kb_next_rep) {
+        kb_next_rep = now + KB_REPEAT_MS;
+        return kb_bit_key(kb_cur);
+    }
+    return K_NONE;
+}
 
 void plat_sleep(int ms)
 {
@@ -134,9 +219,106 @@ static void request_size(int want_cols, int want_rows)
     plat_sleep(200);
 }
 
+#ifndef _WIN32
+/* one byte from stdin, waiting at most timeout_ms; -1 if none */
+static int read_byte(int timeout_ms)
+{
+    fd_set set;
+    struct timeval tv;
+    unsigned char c;
+
+    FD_ZERO(&set);
+    FD_SET(STDIN_FILENO, &set);
+    tv.tv_sec = 0;
+    tv.tv_usec = timeout_ms * 1000;
+    if (select(STDIN_FILENO + 1, &set, NULL, NULL, &tv) > 0 &&
+        read(STDIN_FILENO, &c, 1) == 1)
+        return c;
+    return -1;
+}
+
+/* Query whether the terminal supports the Kitty keyboard protocol (CSI ? u),
+ * using DA1 (CSI c) as a sentinel so non-supporting terminals return right away. */
+static void probe_kitty_kb(void)
+{
+    long deadline = plat_now() + 120;
+    int state = 0; /* 0=idle, 1=ESC, 2=ESC[, 3=ESC[? */
+
+    printf("\x1b[?u\x1b[c");
+    fflush(stdout);
+    while (plat_now() < deadline) {
+        int c = read_byte(30);
+        if (c < 0) break;
+        if (c == 27) { state = 1; continue; }
+        if (state == 1) { state = (c == '[') ? 2 : 0; continue; }
+        if (state == 2) { state = (c == '?') ? 3 : 0; continue; }
+        if (state == 3) {
+            if (c >= 0x40 && c <= 0x7E) {
+                if (c == 'u') kitty_kb = 1;
+                else if (c == 'c') break;           /* DA1 arrived: done */
+                state = 0;
+            } else if (c < 0x20 || c > 0x3F) {
+                state = 0;
+            }
+        }
+    }
+    if (kitty_kb) {
+        /* flags: 1=disambiguate, 2=event types, 8=all keys as CSI, 16=text */
+        printf("\x1b[>27u\x1b[?1004h");
+        fflush(stdout);
+    }
+}
+
+/* Parse a decimal integer starting at *p, advancing *p past digits. */
+static int parse_int(const char **p, int def)
+{
+    int v = 0, any = 0;
+    while (**p >= '0' && **p <= '9') {
+        if (v < 1000000) v = v * 10 + (**p - '0');
+        (*p)++;
+        any = 1;
+    }
+    return any ? v : def;
+}
+
+/* Skip any colon-separated subparameters until ';' or end of string. */
+static void skip_subparams(const char **p)
+{
+    while (**p && **p != ';') (*p)++;
+}
+
+/* Parse Kitty CSI parameters: field0[:...] ; mod[:ev_type] ; text_cp[:...] */
+static void parse_kitty_params(const char *seq, int *p0, int *mod,
+                               int *ev_type, int *text_cp)
+{
+    const char *p = seq;
+    *p0 = 0;
+    *mod = 1;
+    *ev_type = 1;
+    *text_cp = 0;
+    if (!*p) return;
+    *p0 = parse_int(&p, 0);
+    skip_subparams(&p);
+    if (*p != ';') return;
+    p++;
+    *mod = parse_int(&p, 1);
+    if (*p == ':') {
+        p++;
+        *ev_type = parse_int(&p, 1);
+    }
+    skip_subparams(&p);
+    if (*p != ';') return;
+    p++;
+    *text_cp = parse_int(&p, 0);
+}
+#endif
+
 /* Restore terminal attributes, cursor, alternate screen, and original size on exit. */
 static void restore_terminal(void)
 {
+#ifndef _WIN32
+    if (kitty_kb) printf("\x1b[<u\x1b[?1004l");
+#endif
     printf("\x1b[0m\x1b[?7h\x1b[?25h\x1b[?1049l");
     fflush(stdout);
     if (resized_by_us) {
@@ -161,6 +343,7 @@ void plat_init(int want_cols, int want_rows)
 {
 #ifdef _WIN32
     hOut = GetStdHandle(STD_OUTPUT_HANDLE);
+    hIn = GetStdHandle(STD_INPUT_HANDLE);
     GetConsoleMode(hOut, &oldMode);
     /* 0x0001 = processed output, 0x0004 = ANSI escape support */
     SetConsoleMode(hOut, oldMode | 0x0001 | 0x0004);
@@ -180,8 +363,14 @@ void plat_init(int want_cols, int want_rows)
     /* alternate screen, hide cursor, no line wrap, clear */
     printf("\x1b[?1049h\x1b[?25l\x1b[?7l\x1b[2J");
     fflush(stdout);
+#ifndef _WIN32
+    if (haveTerm) probe_kitty_kb();
+#endif
     pad_init();                                 /* controller, if one is plugged in */
+    using_pad = pad_connected();
 }
+
+int plat_using_pad(void) { return using_pad && pad_connected(); }
 
 int plat_interrupted(void) { return interrupted; }
 
@@ -206,56 +395,162 @@ int plat_mkdir(const char *path)
 #endif
 }
 
-#ifndef _WIN32
-/* one byte from stdin, waiting at most timeout_ms; -1 if none */
-static int read_byte(int timeout_ms)
+/* Poll raw keyboard input (without controller or synthetic repeat). */
+static int plat_key_kb(void)
 {
-    fd_set set;
-    struct timeval tv;
-    unsigned char c;
-
-    FD_ZERO(&set);
-    FD_SET(STDIN_FILENO, &set);
-    tv.tv_sec = 0;
-    tv.tv_usec = timeout_ms * 1000;
-    if (select(STDIN_FILENO + 1, &set, NULL, NULL, &tv) > 0 &&
-        read(STDIN_FILENO, &c, 1) == 1)
+#ifdef _WIN32
+    DWORD avail = 0;
+    while (hIn && GetNumberOfConsoleInputEvents(hIn, &avail) && avail > 0) {
+        INPUT_RECORD rec;
+        DWORD nread = 0;
+        if (!ReadConsoleInputA(hIn, &rec, 1, &nread) || nread == 0) break;
+        if (rec.EventType == FOCUS_EVENT) {
+            if (!rec.Event.FocusEvent.bSetFocus) { kb_held = 0; kb_cur = 0; }
+            continue;
+        }
+        if (rec.EventType != KEY_EVENT) continue;
+        {
+            const KEY_EVENT_RECORD *ke = &rec.Event.KeyEvent;
+            WORD vk = ke->wVirtualKeyCode;
+            int ctrl_alt = (ke->dwControlKeyState &
+                (LEFT_CTRL_PRESSED | RIGHT_CTRL_PRESSED |
+                 LEFT_ALT_PRESSED | RIGHT_ALT_PRESSED)) != 0;
+            int bit = 0;
+            if (!ctrl_alt) {
+                if (vk == VK_UP) bit = KB_UP;
+                else if (vk == VK_DOWN) bit = KB_DOWN;
+                else if (vk == VK_LEFT) bit = KB_LEFT;
+                else if (vk == VK_RIGHT) bit = KB_RIGHT;
+                else if (vk == 'W') bit = KB_W;
+                else if (vk == 'S') bit = KB_S;
+                else if (vk == 'A') bit = KB_A;
+                else if (vk == 'D') bit = KB_D;
+            }
+            if (!ke->bKeyDown) {
+                if (bit) kb_on_release(bit, plat_now());
+                continue;
+            }
+            if (bit) {
+                if (kb_held & bit) continue;    /* suppress OS repeat */
+                kb_on_press(bit, plat_now());
+            }
+            if (vk == VK_UP) return K_UP;
+            if (vk == VK_DOWN) return K_DOWN;
+            if (vk == VK_LEFT) return K_LEFT;
+            if (vk == VK_RIGHT) return K_RIGHT;
+            if (vk == VK_ESCAPE) return K_ESC;
+            if (vk == VK_RETURN) return K_ENTER;
+            if (vk == VK_BACK) return K_BACK;
+            if (vk == VK_TAB) return K_TAB;
+            {
+                unsigned char ch = (unsigned char)ke->uChar.AsciiChar;
+                if (ch == 3) { interrupted = 1; continue; }
+                if (ch == '\r' || ch == '\n') return K_ENTER;
+                if (ch == 127 || ch == 8) return K_BACK;
+                if (ch != 0) return ch;
+            }
+        }
+    }
+#else
+    for (;;) {
+        int c = read_byte(0);
+        if (c < 0) break;
+        if (c == 27) {                          /* ESC or CSI / SS3 sequence */
+            int a = read_byte(25);
+            if (a < 0) return K_ESC;
+            if (a == 'O') {
+                int b = read_byte(25);
+                if (b == 'A') return K_UP;
+                if (b == 'B') return K_DOWN;
+                if (b == 'C') return K_RIGHT;
+                if (b == 'D') return K_LEFT;
+                return K_OTHER;
+            }
+            if (a != '[') return K_OTHER;
+            {
+                char seq[64];
+                int n = 0, b;
+                for (;;) {
+                    b = read_byte(25);
+                    if (b < 0 || (b >= 0x40 && b <= 0x7E)) break;
+                    if (n < (int)sizeof seq - 1) seq[n++] = (char)b;
+                }
+                seq[n] = 0;
+                if (b < 0) return K_OTHER;
+                if (n == 0 && b == 'O') {       /* focus out: release held keys */
+                    kb_held = 0;
+                    kb_cur = 0;
+                    continue;
+                }
+                if (n == 0 && b == 'I') continue;   /* focus in */
+                if (b == 'A' || b == 'B' || b == 'C' || b == 'D') {
+                    int arrow = b == 'A' ? K_UP : b == 'B' ? K_DOWN
+                              : b == 'C' ? K_RIGHT : K_LEFT;
+                    if (kitty_kb) {
+                        int p0, mod, ev, txt, bit = kb_dir_bit(arrow);
+                        parse_kitty_params(seq, &p0, &mod, &ev, &txt);
+                        if (ev == 3) { kb_on_release(bit, plat_now()); continue; }
+                        if (ev == 2) continue;  /* our timer handles repeats */
+                        kb_on_press(bit, plat_now());
+                    }
+                    return arrow;
+                }
+                if (b == 'u') {                 /* Kitty CSI u key event */
+                    int key_cp, mod, ev, txt, mods, bit, k;
+                    parse_kitty_params(seq, &key_cp, &mod, &ev, &txt);
+                    mods = mod - 1;
+                    if (ev != 3 && (mods & 4) && (key_cp == 'c' || key_cp == 'C')) {
+                        interrupted = 1;
+                        continue;
+                    }
+                    bit = (mods & (2 | 4 | 8)) ? 0 : kb_dir_bit(key_cp);
+                    if (ev == 3) {
+                        if (bit) kb_on_release(bit, plat_now());
+                        continue;
+                    }
+                    if (ev == 2 && bit) continue;   /* our timer handles repeats */
+                    if (key_cp == 27) k = K_ESC;
+                    else if (key_cp == 13 || key_cp == 57414) k = K_ENTER;
+                    else if (key_cp == 9) k = K_TAB;
+                    else if (key_cp == 127 || key_cp == 8) k = K_BACK;
+                    else if (key_cp >= 57344) continue; /* modifier / PUA key */
+                    else if (txt >= 32 && txt < 127) k = txt;
+                    else if (key_cp >= 32 && key_cp < 127) {
+                        k = ((mods & 1) && key_cp >= 'a' && key_cp <= 'z')
+                          ? key_cp - 32 : key_cp;
+                    } else continue;
+                    if (ev == 1 && bit) kb_on_press(bit, plat_now());
+                    return k;
+                }
+                if (kitty_kb) {
+                    int p0, mod, ev, txt;
+                    parse_kitty_params(seq, &p0, &mod, &ev, &txt);
+                    if (ev == 3) continue;      /* ignore release of other keys */
+                }
+                return K_OTHER;
+            }
+        }
+        if (c == '\r' || c == '\n') return K_ENTER;
+        if (c == 127 || c == 8) return K_BACK;
         return c;
-    return -1;
-}
+    }
 #endif
+    return K_NONE;
+}
 
 int plat_key(void)
 {
-    int c;
-#ifdef _WIN32
-    if (!_kbhit()) return pad_key();            /* no key: ask the controller */
-    c = _getch();
-    if (c == 0 || c == 224) {               /* arrows and function keys */
-        c = _getch();
-        if (c == 72) return K_UP;
-        if (c == 80) return K_DOWN;
-        if (c == 75) return K_LEFT;
-        if (c == 77) return K_RIGHT;
-        return K_OTHER;
+    int k = plat_key_kb();
+    if (k != K_NONE) {
+        using_pad = 0;
+        return k;
     }
-#else
-    c = read_byte(0);
-    if (c < 0) return pad_key();                /* no key: ask the controller */
-    if (c == 27) {                          /* ESC or an arrow sequence */
-        int a = read_byte(25), b;
-        if (a < 0) return K_ESC;
-        if (a != '[' && a != 'O') return K_OTHER;
-        b = read_byte(25);
-        if (b == 'A') return K_UP;
-        if (b == 'B') return K_DOWN;
-        if (b == 'C') return K_RIGHT;
-        if (b == 'D') return K_LEFT;
-        while (b >= 0 && (b < 0x40 || b > 0x7E)) b = read_byte(25);
-        return K_OTHER;
+    k = kb_repeat_key();
+    if (k != K_NONE) {
+        using_pad = 0;
+        return k;
     }
-#endif
-    if (c == '\r' || c == '\n') return K_ENTER;
-    if (c == 127 || c == 8) return K_BACK;
-    return c;
+    k = pad_key();
+    if (k != K_NONE) using_pad = 1;
+    return k;
 }

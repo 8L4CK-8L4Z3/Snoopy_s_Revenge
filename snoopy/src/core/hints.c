@@ -40,7 +40,7 @@ static const Info INFO[HG_COUNT] = {
     { C_HARD, "WALL", "BLOCK",
       "Solid. It never breaks and never moves. Plan a way around it." },
     { C_BREAK, "BREAKABLE", "BLOCK",
-      "Face it and press SPACE (or pad A) to smash it." },
+      "Face it and press SPACE to smash it." },
     { C_CRATE, "CRATE", "BLOCK",
       "Push it one cell. Each crate moves once per direction." },
     { C_ARROW, "ARROW BLOCK", "BLOCK",
@@ -50,7 +50,7 @@ static const Info INFO[HG_COUNT] = {
     { C_BLINK, "BLINKING BLOCK", "BLOCK",
       "Solid, then gone, over and over. Cross it while it is gone." },
     { C_TOUGH, "TOUGH BLOCK", "BLOCK",
-      "Takes two SPACE / pad A hits. The first one only cracks it." },
+      "Takes two SPACE hits. The first one only cracks it." },
     { C_PIT, "PIT", "FLOOR",
       "A hole you cannot cross. Push a crate or arrow block in to fill it." },
     { C_CRUMB, "THIN FLOOR", "FLOOR",
@@ -85,7 +85,7 @@ static const Info INFO[HG_COUNT] = {
     { -1, "FOG", "TWIST",
       "You only see a few cells around Snoopy. Cells you saw stay dim." },
     { -1, "REVERSED", "TWIST",
-      "Controls are flipped: up goes down, left goes right (pad too!)." },
+      "Controls are flipped: up goes down, left goes right." },
     { -1, "TIME LIMIT", "TWIST",
       "This level has its own time limit. Watch the frame." },
     { -1, "SPEED CHANGE", "TWIST",
@@ -137,9 +137,12 @@ static void mark(const LevelData *ld, char seen[HG_COUNT])
             if (g >= 0) seen[g] = 1;
         }
     if (seen[HG_SNOOPY]) {
-        seen[HG_KEYS_PLAY] = 1;
-        seen[HG_KEYS_MENU] = 1;
-        seen[HG_PAD] = 1;
+        if (plat_using_pad()) {
+            seen[HG_PAD] = 1;
+        } else {
+            seen[HG_KEYS_PLAY] = 1;
+            seen[HG_KEYS_MENU] = 1;
+        }
     }
     if (ld->mods.fog) seen[HG_FOG] = 1;
     if (ld->mods.reverse) seen[HG_REVERSE] = 1;
@@ -166,7 +169,15 @@ static void fill_hints(Hints *h, const LevelData *ld, const char before[HG_COUNT
         e->name = INFO[g].name;
         e->tag = INFO[g].tag;
         e->text = INFO[g].text;
-        if (g == HG_TIME)
+        if (g == HG_BREAK)
+            e->text = plat_using_pad()
+                          ? "Face it and press A to smash it."
+                          : "Face it and press SPACE or B to smash it.";
+        else if (g == HG_TOUGH)
+            e->text = plat_using_pad()
+                          ? "Takes two A hits. The first one only cracks it."
+                          : "Takes two SPACE hits. The first one only cracks it.";
+        else if (g == HG_TIME)
             e->text = ld->mods.time_s < LEVEL_TIME_MS / 1000
                           ? "You have LESS time than usual here. Watch the frame."
                           : "You have MORE time than usual here. Watch the frame.";

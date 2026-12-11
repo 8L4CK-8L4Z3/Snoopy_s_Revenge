@@ -2,6 +2,7 @@
 #include <stdio.h>
 #include <string.h>
 #include "render.h"
+#include "platform.h"
 #include "settings.h"
 #include "sfx.h"
 #include "sprites.h"
@@ -208,18 +209,29 @@ static void draw_status(Screen *s, const Game *g, const char *title, int rows)
     scr_center(s, rows - 2, LV_HERO, buf);
     {
         char help[128];
-        if (s->w >= 102)
-            snprintf(help, sizeof help,
-                     "WASD/Pad move  SPACE/A break  Z undo  P/START pause  H/X hints  M/Y sfx %s  C col  ESC/B menu",
-                     sfx_enabled() ? "ON" : "OFF");
-        else if (s->w >= 80)
-            snprintf(help, sizeof help,
-                     "WASD/Pad move  SPACE/A brk  P/START pause  H/X hints  M/Y sfx %s  ESC/B menu",
-                     sfx_enabled() ? "ON" : "OFF");
-        else if (s->w >= 52)
-            snprintf(help, sizeof help, "WASD/Pad  SPACE/A brk  P/ST pause  H/X hint  M/Y sfx");
-        else
-            snprintf(help, sizeof help, "WASD/Pad  A brk  ST pause  X hint  B menu");
+        if (plat_using_pad()) {
+            if (s->w >= 80)
+                snprintf(help, sizeof help,
+                         "D-pad/Stick move  A break  START pause  X hints  Y sfx %s  B menu",
+                         sfx_enabled() ? "ON" : "OFF");
+            else if (s->w >= 52)
+                snprintf(help, sizeof help, "D-pad move  A brk  START pause  X hint  Y sfx  B menu");
+            else
+                snprintf(help, sizeof help, "D-pad  A brk  ST pause  X hint  B menu");
+        } else {
+            if (s->w >= 102)
+                snprintf(help, sizeof help,
+                         "WASD/Arrows move  SPACE break  Z undo  P pause  H hints  M sfx %s  C col  ESC menu",
+                         sfx_enabled() ? "ON" : "OFF");
+            else if (s->w >= 80)
+                snprintf(help, sizeof help,
+                         "WASD/Arrows move  SPACE brk  P pause  H hints  M sfx %s  ESC menu",
+                         sfx_enabled() ? "ON" : "OFF");
+            else if (s->w >= 52)
+                snprintf(help, sizeof help, "WASD/Arrows  SPACE brk  P pause  H hint  M sfx");
+            else
+                snprintf(help, sizeof help, "WASD  SPACE brk  P pause  H hint  ESC");
+        }
         scr_center(s, rows - 1, LV_WALL, help);
     }
 }
@@ -425,17 +437,31 @@ void render_hints(Screen *s, const View *v, Hints *h, long tick)
         }
         y += eh[idx];
     }
-    if (h->page_end < n && start > 0)
-        snprintf(buf, sizeof buf, "<-/D-pad prev  ->/N next (+%d)  ENTER/A/B ok",
-                 n - h->page_end);
-    else if (h->page_end < n)
-        snprintf(buf, sizeof buf, "+%d more: ->/D-pad/N next  ENTER/A/B ok (%lds)",
-                 n - h->page_end, (h->left_ms + 999) / 1000);
-    else if (start > 0)
-        snprintf(buf, sizeof buf, "<-/D-pad prev  N page 1  ENTER/A/B ok");
-    else
-        snprintf(buf, sizeof buf, "ENTER / A / B continue (%lds)",
-                 (h->left_ms + 999) / 1000);
+    if (plat_using_pad()) {
+        if (h->page_end < n && start > 0)
+            snprintf(buf, sizeof buf, "D-pad L/R page (+%d)  A/B ok",
+                     n - h->page_end);
+        else if (h->page_end < n)
+            snprintf(buf, sizeof buf, "+%d more: D-pad R next  A/B ok (%lds)",
+                     n - h->page_end, (h->left_ms + 999) / 1000);
+        else if (start > 0)
+            snprintf(buf, sizeof buf, "D-pad L prev  A/B ok");
+        else
+            snprintf(buf, sizeof buf, "A / B continue (%lds)",
+                     (h->left_ms + 999) / 1000);
+    } else {
+        if (h->page_end < n && start > 0)
+            snprintf(buf, sizeof buf, "A/D or <-/-> page (+%d)  ENTER/ESC ok",
+                     n - h->page_end);
+        else if (h->page_end < n)
+            snprintf(buf, sizeof buf, "+%d more: D/->/N next  ENTER/ESC ok (%lds)",
+                     n - h->page_end, (h->left_ms + 999) / 1000);
+        else if (start > 0)
+            snprintf(buf, sizeof buf, "A/<- prev  N page 1  ENTER/ESC ok");
+        else
+            snprintf(buf, sizeof buf, "ENTER / SPACE continue (%lds)",
+                     (h->left_ms + 999) / 1000);
+    }
     scr_center(s, y0 + used - 2, 2, buf);
 }
 

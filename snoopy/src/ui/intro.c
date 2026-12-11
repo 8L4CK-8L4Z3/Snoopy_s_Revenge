@@ -154,7 +154,7 @@ static void scene_bios(void)
     scr_text(ui_mon(), 3, 3, BRIGHT, "|___||_|\\_||___/|___|  |_|");
     put_hi(1, 36, "ENERGY SAVER");
     put_hi(4, 1, "ENSET Modular BIOS v4.51   (C) 1992 ENSET");
-    put(15, 1, "ENTER/SPACE/A: skip   Q/ESC/B: quit");
+    put(15, 1, plat_using_pad() ? "A: skip   B: quit" : "ENTER/SPACE: skip   Q/ESC: quit");
     beep();
     ui_frame(900);
 
@@ -303,7 +303,7 @@ void intro_win(void)
             sprite_draw(s, 11 + hop, 28 + i * 5, 1, SP_BIRD, f, 5);
         }
         scr_pen(CL_TEXT);
-        center(15, "press ENTER / A to continue");
+        center(15, plat_using_pad() ? "press A to continue" : "press ENTER to continue");
         ui_frame(95);
     }
 

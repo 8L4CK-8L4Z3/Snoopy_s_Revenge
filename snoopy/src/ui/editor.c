@@ -194,10 +194,15 @@ static void draw_ex(Editor *e, long tick, int n, const char **lines,
                 snprintf(buf, sizeof buf, "brush: %s    (!) %s", cell_name(e->brush), why);
             scr_center(&full, full.h - 3, 3, buf);
             scr_center(&full, full.h - 2, 4, e->msg_until > tick ? e->msg :
-                       "P/START palette   M/Y modifiers   H/X actions menu   0-9 quick");
-            scr_center(&full, full.h - 1, 2, full.w >= 102 ?
-                       "ARROWS/Pad move  SPACE/A place  X erase  H/X menu  T test  S save  E share  ESC/B quit" :
-                       "Pad/Arrows  A place  ST palette  Y mods  H/X menu  B quit");
+                       plat_using_pad()
+                           ? "START palette   Y modifiers   X actions menu"
+                           : "P palette   M modifiers   H actions menu   0-9 quick");
+            scr_center(&full, full.h - 1, 2,
+                       plat_using_pad()
+                           ? "D-pad move  A place  START palette  Y mods  X menu  B quit"
+                           : (full.w >= 102
+                                  ? "ARROWS move  SPACE place  X erase  H menu  T test  S save  E share  ESC quit"
+                                  : "ARROWS  SPACE place  P palette  M mods  H menu  ESC quit"));
         }
     } else if (!pk) {
         scr_center(&full, full.h / 2, 4, "ENLARGE THE WINDOW");
@@ -311,16 +316,19 @@ static int palette(long *tick)
             scr_center(&full, full.h - 3, 4, gp->items[sel].help);
         }
         scr_center(&full, full.h - 1, 2,
-                   "D-pad/Arrows pick   L/R or 1-4 tab   A/ENTER ok   B/ESC back");
+                   plat_using_pad()
+                       ? "D-pad pick   L/R tab   A ok   B back"
+                       : "WASD/Arrows pick   A/D or 1-4 tab   ENTER ok   ESC back");
         crt_draw(&full, 1, 1, &ed_fx);
         cv_flip();
         (*tick)++;
         if (plat_interrupted()) exit(0);
         while ((k = plat_key()) != K_NONE) {
-            if (k == K_UP) sel = (sel + gp->n - 1) % gp->n;
-            else if (k == K_DOWN) sel = (sel + 1) % gp->n;
-            else if (k == K_LEFT || k == K_RIGHT || k == K_TAB) {
-                grp = (grp + (k == K_LEFT ? 3 : 1)) % 4;
+            if (k == K_UP || k == 'w' || k == 'W') sel = (sel + gp->n - 1) % gp->n;
+            else if (k == K_DOWN || k == 's' || k == 'S') sel = (sel + 1) % gp->n;
+            else if (k == K_LEFT || k == 'a' || k == 'A' ||
+                     k == K_RIGHT || k == 'd' || k == 'D' || k == K_TAB) {
+                grp = (grp + ((k == K_LEFT || k == 'a' || k == 'A') ? 3 : 1)) % 4;
                 sel = 0;
             } else if (k >= '1' && k <= '4') { grp = k - '1'; sel = 0; }
             else if (k == K_ENTER || k == ' ') return GROUPS[grp].items[sel].kind;
@@ -376,16 +384,20 @@ static void modifiers(Editor *e, long *tick)
             if (i == sel) scr_text(&full, 4 + i * 2, full.w / 2 - 29, 5, ">>");
         }
         scr_center(&full, full.h - 3, 4, "these twists apply to this level only");
-        scr_center(&full, full.h - 1, 2, "D-pad/Arrows pick   LEFT/RIGHT change   ESC/B back");
+        scr_center(&full, full.h - 1, 2,
+                   plat_using_pad()
+                       ? "D-pad pick   L/R change   B back"
+                       : "WASD/Arrows pick   A/D or <-/-> change   ESC back");
         crt_draw(&full, 1, 1, &ed_fx);
         cv_flip();
         (*tick)++;
         if (plat_interrupted()) exit(0);
         while ((k = plat_key()) != K_NONE) {
-            int d = k == K_RIGHT || k == K_ENTER || k == ' ' ? 1 : k == K_LEFT ? -1 : 0;
+            int d = (k == K_RIGHT || k == 'd' || k == 'D' || k == K_ENTER || k == ' ') ? 1
+                  : (k == K_LEFT || k == 'a' || k == 'A') ? -1 : 0;
             if (k == K_ESC) return;
-            if (k == K_UP) sel = (sel + 5) % 6;
-            else if (k == K_DOWN) sel = (sel + 1) % 6;
+            if (k == K_UP || k == 'w' || k == 'W') sel = (sel + 5) % 6;
+            else if (k == K_DOWN || k == 's' || k == 'S') sel = (sel + 1) % 6;
             else if (d) {
                 if (sel == 0) m->fog = step_value(m->fog, FOGS, 5, d);
                 else if (sel == 1) m->time_s = step_value(m->time_s, TIMES, 7, d);
@@ -482,10 +494,10 @@ static void do_share(Editor *e, long *tick)
     say(e, *tick, "checking solvability...");
     draw(e, *tick, 0, NULL);
     if (!solver_solve(&e->ld, NULL, NULL, 250000, 0)) {
-        const char *warn[2] = {
-            "WARNING: THIS LEVEL CANNOT BE COMPLETED",
-            "Share anyway?   Y / A = yes     N / B = no"
-        };
+        const char *warn[2];
+        warn[0] = "WARNING: THIS LEVEL CANNOT BE COMPLETED";
+        warn[1] = plat_using_pad() ? "Share anyway?   A = yes     B = no"
+                                   : "Share anyway?   Y = yes     N = no";
         if (wait_key(e, tick, 2, warn, "yn") != 'y') return;
     }
     if (!share_encode(&e->ld, code, sizeof code) ||
@@ -505,7 +517,9 @@ static void do_share(Editor *e, long *tick)
         n++;
     }
     lines[n++] = "(copied to the clipboard if the terminal allows it)";
-    lines[n++] = "Your friend: PLAY > IMPORT LEVEL   ENTER/A close";
+    lines[n++] = plat_using_pad()
+                     ? "Your friend: PLAY > IMPORT LEVEL   A close"
+                     : "Your friend: PLAY > IMPORT LEVEL   ENTER close";
     wait_key(e, tick, n, lines, NULL);
 }
 
@@ -543,7 +557,7 @@ static void do_import_code(Editor *e, long *tick)
         lines[0] = "IMPORT LEVEL CODE INTO EDITOR";
         lines[1] = "paste a SNP1- code or shared/ file name";
         lines[2] = shown;
-        lines[3] = "ENTER / A ok    ESC / B cancel";
+        lines[3] = plat_using_pad() ? "A ok    B cancel" : "ENTER ok    ESC cancel";
         draw(e, (*tick)++, 4, lines);
         {
             int k_next = K_NONE;
@@ -581,7 +595,9 @@ done_in:
 /* RETURN 1 if it is fine to throw the current work away */
 static int may_discard(Editor *e, long *tick)
 {
-    const char *lines[2] = { "UNSAVED CHANGES - DISCARD?", "Y / A = yes     N / B = no" };
+    const char *lines[2];
+    lines[0] = "UNSAVED CHANGES - DISCARD?";
+    lines[1] = plat_using_pad() ? "A = yes     B = no" : "Y = yes     N = no";
 
     if (!e->dirty) return 1;
     return wait_key(e, tick, 2, lines, "yn") == 'y';
@@ -607,11 +623,11 @@ static void do_test(Editor *e, long tick)
  * so every level-creation feature can be used with a controller alone. */
 static void editor_menu(Editor *e, long *tick, int *done)
 {
-    static const char *const ITEMS[12] = {
+    static const char *const ITEMS_KB[12] = {
         "RESUME EDITING",
-        "BLOCK PALETTE (P / START)",
+        "BLOCK PALETTE (P)",
         "ERASE CELL (X)",
-        "LEVEL MODIFIERS (M / Y)",
+        "LEVEL MODIFIERS (M)",
         "TEST PLAY (T)",
         "SAVE LEVEL (S)",
         "SHARE LEVEL (E)",
@@ -619,11 +635,26 @@ static void editor_menu(Editor *e, long *tick, int *done)
         "LOAD LEVEL (L)",
         "NEW BLANK LEVEL (N)",
         "COLOUR THEME (C)",
-        "QUIT EDITOR (ESC / B)"
+        "QUIT EDITOR (ESC)"
+    };
+    static const char *const ITEMS_PAD[12] = {
+        "RESUME EDITING",
+        "BLOCK PALETTE (START)",
+        "ERASE CELL",
+        "LEVEL MODIFIERS (Y)",
+        "TEST PLAY",
+        "SAVE LEVEL",
+        "SHARE LEVEL",
+        "IMPORT CODE",
+        "LOAD LEVEL",
+        "NEW BLANK LEVEL",
+        "COLOUR THEME",
+        "QUIT EDITOR (B)"
     };
     int sel = 0;
 
     for (;;) {
+        const char *const *items = plat_using_pad() ? ITEMS_PAD : ITEMS_KB;
         char rows[12][44];
         const char *lines[14];
         int i, k, n = 0;
@@ -631,15 +662,17 @@ static void editor_menu(Editor *e, long *tick, int *done)
         if (plat_interrupted()) { *done = 1; return; }
         lines[n++] = "- EDITOR MENU -";
         for (i = 0; i < 12; i++) {
-            snprintf(rows[i], sizeof rows[i], "%s %-28s", i == sel ? ">>" : "  ", ITEMS[i]);
+            snprintf(rows[i], sizeof rows[i], "%s %-28s", i == sel ? ">>" : "  ", items[i]);
             lines[n++] = rows[i];
         }
-        lines[n++] = "D-pad/Arrows pick  A/ENTER ok  B/ESC close";
+        lines[n++] = plat_using_pad()
+                         ? "D-pad pick  A ok  B close"
+                         : "WASD/Arrows pick  ENTER ok  ESC close";
         draw(e, (*tick)++, n, lines);
         while ((k = plat_key()) != K_NONE) {
             if (k == K_ESC || k == 'h' || k == 'H') return;
-            if (k == K_UP) sel = (sel + 11) % 12;
-            else if (k == K_DOWN) sel = (sel + 1) % 12;
+            if (k == K_UP || k == 'w' || k == 'W') sel = (sel + 11) % 12;
+            else if (k == K_DOWN || k == 's' || k == 'S') sel = (sel + 1) % 12;
             else if (k == K_ENTER || k == ' ') {
                 switch (sel) {
                 case 0: return;

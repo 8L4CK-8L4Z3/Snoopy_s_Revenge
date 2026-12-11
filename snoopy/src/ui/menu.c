@@ -60,7 +60,7 @@ static void notice(const char *l1, const char *l2)
         scr_clear(scr(), MON_W, MON_H);
         scr_center(scr(), 6, HERO, l1);
         scr_center(scr(), 8, NORMAL, l2);
-        scr_center(scr(), 12, NORMAL, "press ENTER / A");
+        scr_center(scr(), 12, NORMAL, plat_using_pad() ? "press A" : "press ENTER");
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
@@ -152,10 +152,14 @@ static void show_rules(void)
             scr_text(scr(), 6, 2, NORMAL, "Balls bounce around: if one touches you,");
             scr_text(scr(), 7, 2, NORMAL, "you lose a life. You have 3 lives.");
             scr_text(scr(), 8, 2, NORMAL, "Score = seconds left x 100, per level.");
-            scr_text(scr(), 10, 2, BRIGHT, "WASD walk       SPACE break      Z undo");
-            scr_text(scr(), 11, 2, BRIGHT, "H hints (N pg)  M sound          C colour");
-            scr_text(scr(), 12, 2, BRIGHT, "P pause/save    ESC menu");
-            scr_text(scr(), 13, 2, NORMAL, "PAD: stick walk  A break  X hints  START pause");
+            if (plat_using_pad()) {
+                scr_text(scr(), 10, 2, BRIGHT, "D-pad/Stick walk  A break/ok   B back/menu");
+                scr_text(scr(), 11, 2, BRIGHT, "X/BACK hints      Y sound      START pause");
+            } else {
+                scr_text(scr(), 10, 2, BRIGHT, "WASD/Arrows walk  SPACE break  Z undo");
+                scr_text(scr(), 11, 2, BRIGHT, "H hints (N pg)    M sound      C colour");
+                scr_text(scr(), 12, 2, BRIGHT, "P pause/save      ESC menu");
+            }
         } else {
             const Leg *l = page == 1 ? p2 : page == 2 ? p3 : p4;
             char title[48];
@@ -173,16 +177,19 @@ static void show_rules(void)
                 }
                 sprite_draw(scr(), y, x, 1, l[i].sprite, 0, BRIGHT);
                 scr_text(scr(), y, x + 6, HERO, l[i].a);
-                scr_text(scr(), y + 1, x + 6, NORMAL, l[i].b);
+                scr_text(scr(), y + 1, x + 6, NORMAL,
+                         (page == 1 && i == 0 && plat_using_pad()) ? "face it, press A" : l[i].b);
             }
         }
-        scr_center(scr(), 15, NORMAL, "<-/-> or D-pad page    ESC / B back");
+        scr_center(scr(), 15, NORMAL,
+                   plat_using_pad() ? "D-pad L/R page    B back"
+                                    : "A/D or <-/-> page    ESC back");
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (k == K_ESC || plat_interrupted()) return;
-            if (k == K_RIGHT || k == K_ENTER) page = (page + 1) % 4;
-            if (k == K_LEFT) page = (page + 3) % 4;
+            if (k == K_RIGHT || k == 'd' || k == 'D' || k == K_ENTER) page = (page + 1) % 4;
+            if (k == K_LEFT || k == 'a' || k == 'A') page = (page + 3) % 4;
             plat_sleep(UI_STEP);
         }
     }
@@ -212,7 +219,7 @@ static void show_scores(void)
             snprintf(line, sizeof line, "ENDLESS BEST: WAVE %d  (%ld)", bw, bs);
             scr_center(scr(), 13, BRIGHT, line);
         }
-        scr_center(scr(), 15, NORMAL, "press ENTER / A or ESC / B");
+        scr_center(scr(), 15, NORMAL, plat_using_pad() ? "press A or B" : "press ENTER or ESC");
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
@@ -245,13 +252,16 @@ static void show_best_times(void)
                 snprintf(line, sizeof line, "LEVEL %2d         --.-s", lv);
             scr_text(scr(), 3 + i, 15, ms > 0 ? HERO : NORMAL, line);
         }
-        scr_center(scr(), 15, NORMAL, pages > 1 ? "<-/-> or D-pad page    ESC / B back" : "press ENTER / A or ESC / B");
+        scr_center(scr(), 15, NORMAL,
+                   pages > 1 ? (plat_using_pad() ? "D-pad L/R page    B back"
+                                                 : "A/D or <-/-> page    ESC back")
+                             : (plat_using_pad() ? "press A or B" : "press ENTER or ESC"));
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (k == K_ESC || k == K_ENTER || plat_interrupted()) return;
-            if (k == K_RIGHT) page = (page + 1) % pages;
-            if (k == K_LEFT) page = (page + pages - 1) % pages;
+            if (k == K_RIGHT || k == 'd' || k == 'D') page = (page + 1) % pages;
+            if (k == K_LEFT || k == 'a' || k == 'A') page = (page + pages - 1) % pages;
             plat_sleep(UI_STEP);
         }
     }
@@ -274,7 +284,7 @@ static void show_settings(void)
         value[2] = settings.sound ? "ON" : "OFF";
         value[3] = settings.easy_speed ? "EASY (SLOWER)" : "NORMAL";
         value[4] = settings.show_hints ? "ON (POP-UP)" : "OFF";
-        value[5] = reset_flash > 0 ? "RESET!" : "PRESS ENTER";
+        value[5] = reset_flash > 0 ? "RESET!" : (plat_using_pad() ? "PRESS A" : "PRESS ENTER");
         if (reset_flash > 0) reset_flash--;
         scr_clear(scr(), MON_W, MON_H);
         scr_center(scr(), 0, HERO, "- SETTINGS -");
@@ -291,15 +301,18 @@ static void show_settings(void)
                    sel == 3 ? "slower balls, patrols & blinks on speed levels" :
                    sel == 4 ? "show new-block pop-up at level start" :
                    "clear remembered hints so tutorials show again");
-        scr_center(scr(), 15, NORMAL, "D-pad/Arrows move & change   ESC / B back");
+        scr_center(scr(), 15, NORMAL,
+                   plat_using_pad() ? "D-pad move & change   B back"
+                                    : "WASD/Arrows move & change   ESC back");
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (k == K_ESC || plat_interrupted()) { settings_save(); return; }
-            if (k == K_UP) { sel = (sel + 5) % 6; sfx_play(SFX_TICK); }
-            else if (k == K_DOWN) { sel = (sel + 1) % 6; sfx_play(SFX_TICK); }
-            else if (k == K_LEFT || k == K_RIGHT || k == K_ENTER || k == ' ') {
-                int dir = k == K_LEFT ? 4 : 1;
+            if (k == K_UP || k == 'w' || k == 'W') { sel = (sel + 5) % 6; sfx_play(SFX_TICK); }
+            else if (k == K_DOWN || k == 's' || k == 'S') { sel = (sel + 1) % 6; sfx_play(SFX_TICK); }
+            else if (k == K_LEFT || k == 'a' || k == 'A' ||
+                     k == K_RIGHT || k == 'd' || k == 'D' || k == K_ENTER || k == ' ') {
+                int dir = (k == K_LEFT || k == 'a' || k == 'A') ? 4 : 1;
                 if (sel == 0) {
                     crt_set_theme((crt_get_theme() + dir) % 5);
                     settings.theme = crt_get_theme();
@@ -465,15 +478,19 @@ static int pick(const char *head, const char *const *items,
             }
         }
         if (hints) scr_center(scr(), 14, NORMAL, hints[*sel]);
-        scr_center(scr(), 15, 1, top ? "D-pad/Arrows + A/ENTER   C col   Q/B quit"
-                                     : "D-pad/Arrows + A/ENTER       ESC / B back");
+        scr_center(scr(), 15, 1,
+                   plat_using_pad()
+                       ? (top ? "D-pad + A select"
+                              : "D-pad + A select                  B back")
+                       : (top ? "WASD/Arrows + ENTER   C col   Q quit"
+                              : "WASD/Arrows + ENTER           ESC back"));
         ui_present();
         (*tick)++;
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             k = ui_key();
             if (plat_interrupted()) return top ? n - 1 : -1;
-            if (k == K_UP) { *sel = (*sel + n - 1) % n; sfx_play(SFX_TICK); }
-            else if (k == K_DOWN) { *sel = (*sel + 1) % n; sfx_play(SFX_TICK); }
+            if (k == K_UP || k == 'w' || k == 'W') { *sel = (*sel + n - 1) % n; sfx_play(SFX_TICK); }
+            else if (k == K_DOWN || k == 's' || k == 'S') { *sel = (*sel + 1) % n; sfx_play(SFX_TICK); }
             else if (k >= '1' && k < '1' + n) { sfx_play(SFX_SELECT); return k - '1'; }
             else if (k == K_ENTER || k == ' ') { sfx_play(SFX_SELECT); return *sel; }
             else if (k == 'q' || k == 'Q') return top ? n - 1 : -1;
@@ -510,7 +527,8 @@ static int ask_long(const char *head, const char *help, char *buf, int max)
         scr_text(scr(), 8, 2, BRIGHT, line);
         snprintf(line, sizeof line, "%d characters", len);
         scr_center(scr(), 10, NORMAL, line);
-        scr_center(scr(), 13, NORMAL, "ENTER / A ok     ESC / B cancel");
+        scr_center(scr(), 13, NORMAL,
+                   plat_using_pad() ? "A ok     B cancel" : "ENTER ok     ESC cancel");
         ui_present();
         for (t = 0; t < UI_TICK; t += UI_STEP) {
             int k_next = K_NONE;
@@ -677,8 +695,11 @@ static void do_multiplayer(long *tick)
                 scr_center(scr(), 8, NORMAL, ld.title);
                 scr_center(scr(), 10, HERO, l2);
                 scr_center(scr(), 13, NORMAL,
-                           nc.npeers > 0 ? "ENTER / A start race    ESC / B cancel"
-                                         : "waiting for players...  ESC / B cancel");
+                           nc.npeers > 0
+                               ? (plat_using_pad() ? "A start race    B cancel"
+                                                   : "ENTER start race    ESC cancel")
+                               : (plat_using_pad() ? "waiting for players...  B cancel"
+                                                   : "waiting for players...  ESC cancel"));
                 ui_present();
                 for (t = 0; t < UI_TICK; t += UI_STEP) {
                     k = ui_key();
